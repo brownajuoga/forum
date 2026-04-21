@@ -1,0 +1,46 @@
+package repositories
+
+import (
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+	"github.com/google/uuid"
+)
+
+type UserRepository interface {
+	CreateUser(user *models.User) error
+	GetUserByEmail(email string) (*models.User, error)
+	GetUserByID(id uuid.UUID) (*models.User, error)
+}
+
+type SessionRepository interface {
+	CreateSession(session *models.Session) error
+	GetSessionByID(id uuid.UUID) (*models.Session, error)
+	DeleteSession(id uuid.UUID) error
+}
+
+type PostRepository interface {
+	CreatePost(post *models.Post) error
+    GetPostByID(id uuid.UUID) (*models.Post, error)
+    ListAllPosts() ([]*models.Post, error)
+    ListPostsByCategory(categoryID uuid.UUID) ([]*models.Post, error)
+    ListPostsByUser(userID uuid.UUID) ([]*models.Post, error)
+    ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post, error)
+}
+
+type CommentRepository interface {
+	Create(comment *models.Comment) error
+    ListCommentsByPost(postID uuid.UUID) ([]*models.Comment, error)
+    ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error)
+}
+
+type CategoryRepository interface {
+	ListAllCategories() ([]*models.Category, error)
+    GetCategoryByID(id uuid.UUID) (*models.Category, error)
+}
+
+type ReactionRepository interface {
+	MakePostReaction(reaction *models.PostReaction) error
+    MakeCommentReaction(reaction *models.CommentReaction) error
+    GetPostReactionCounts(postID uuid.UUID) (likes, dislikes int, err error)
+    GetCommentReactionCounts(commentID uuid.UUID) (likes, dislikes int, err error)
+}
+
