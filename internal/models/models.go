@@ -22,11 +22,12 @@ type Session struct {
 }
 
 type Post struct {
-	ID        uuid.UUID `db:"id" json:"id"`
-	UserID    uuid.UUID `db:"user_id" json:"user_id"`
-	Title     string    `db:"title" json:"title"`
-	Content   string    `db:"content" json:"content"`
-	CreatedAt time.Time `db:"created_at" json:"created_at"`
+	ID         uuid.UUID `db:"id" json:"id"`
+	UserID     uuid.UUID `db:"user_id" json:"user_id"`
+	AuthorName string    `db:"author_name" json:"author_name"`
+	Title      string    `db:"title" json:"title"`
+	Content    string    `db:"content" json:"content"`
+	CreatedAt  time.Time `db:"created_at" json:"created_at"`
 
 	Categories   []Category `db:"-" json:"categories"`
 	LikeCount    int        `db:"-" json:"like_count"`
@@ -34,13 +35,14 @@ type Post struct {
 }
 
 type Comment struct {
-	ID        uuid.UUID  `db:"id" json:"id"`
-	PostID    uuid.UUID  `db:"post_id" json:"post_id"`
-	UserID    uuid.UUID  `db:"user_id" json:"user_id"`
-	ParentID  *uuid.UUID `db:"parent_id" json:"parent_id"`
-	Depth     int        `db:"depth" json:"depth"`
-	Content   string     `db:"content" json:"content"`
-	CreatedAt time.Time  `db:"created_at" json:"created_at"`
+	ID         uuid.UUID  `db:"id" json:"id"`
+	PostID     uuid.UUID  `db:"post_id" json:"post_id"`
+	UserID     uuid.UUID  `db:"user_id" json:"user_id"`
+	AuthorName string     `db:"author_name" json:"author_name"`
+	ParentID   *uuid.UUID `db:"parent_id" json:"parent_id"`
+	Depth      int        `db:"depth" json:"depth"`
+	Content    string     `db:"content" json:"content"`
+	CreatedAt  time.Time  `db:"created_at" json:"created_at"`
 
 	Replies      []*Comment `db:"-" json:"replies,omitempty"`
 	LikeCount    int        `db:"-" json:"like_count"`
