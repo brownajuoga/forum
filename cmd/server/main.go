@@ -1,14 +1,19 @@
 package main
 
 import (
-	"net/http"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/router"
 	"fmt"
 	"log"
+	"net/http"
+
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/router"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/database"
 )
 
 func main() {
-	port := ":8080"
+	db := database.Connect()
+	defer db.Close()
+
+	port := ":8089"
 	r := router.NewRoutes()
 
 	fmt.Printf("Starting server http://localhost%v\n", port)

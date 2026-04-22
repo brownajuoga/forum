@@ -1,0 +1,108 @@
+package database
+
+import (
+	"database/sql"
+	"log"
+
+	_ "github.com/mattn/go-sqlite3"
+)
+
+func Connect() *sql.DB {
+	db, err := sql.Open("sqlite3", "internal/database/database.sqlite")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if err := db.Ping(); err != nil {
+		log.Fatal(err)
+	}
+
+	if _, err := db.Exec(`
+		PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;
+	`); err != nil {
+		log.Fatal(err)
+	} 
+
+	if _, err := db.Exec(`
+		CREATE TABLE IF NOT EXISTS users (
+			id TEXT PRIMARY KEY,
+			email TEXT UNIQUE NOT NULL,
+			username TEXT UNIQUE NOT NULL,
+			role TEXT NOT NULL DEFAULT 'user',
+			password_hash TEXT NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);
+
+		CREATE TABLE IF NOT EXISTS sessions (
+			id TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL,
+			expires_at DATETIME NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+			FOREIGN KEY (user_id) REFERENCES users(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS posts (
+			id TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL,
+			title TEXT NOT NULL,
+			content TEXT NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			
+			FOREIGN KEY (user_id) REFERENCES users(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS comments (
+			id TEXT PRIMARY KEY,
+			post_id TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			parent_id TEXT,
+			depth INT NOT NULL DEFAULT 0,
+			content TEXT NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+			FOREIGN KEY (user_id) REFERENCES users(id),
+			FOREIGN KEY (post_id) REFERENCES posts(id),
+			FOREIGN KEY (parent_id) REFERENCES comments(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS categories (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL UNIQUE
+		);
+
+		CREATE TABLE IF NOT EXISTS post_categories (
+			post_id TEXT NOT NULL,
+			category_id TEXT NOT NULL,
+
+			PRIMARY KEY (post_id, category_id),
+			FOREIGN KEY (post_id) REFERENCES posts(id),
+			FOREIGN KEY (category_id) REFERENCES categories(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS post_reactions (
+			user_id TEXT NOT NULL,
+			post_id TEXT NOT NULL,
+			reaction_type TEXT NOT NULL CHECK(reaction_type IN ('like', 'dislike')),
+
+			PRIMARY KEY (user_id, post_id),
+			FOREIGN KEY (user_id) REFERENCES users(id),
+			FOREIGN KEY (post_id) REFERENCES posts(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS comment_reactions (
+			user_id TEXT NOT NULL,
+			comment_id TEXT NOT NULL,
+			reaction_type TEXT NOT NULL CHECK(reaction_type IN ('like', 'dislike')),
+
+			PRIMARY KEY (user_id, comment_id),
+			FOREIGN KEY (user_id) REFERENCES users(id),
+			FOREIGN KEY (comment_id) REFERENCES comments(id)
+		);
+
+	`); err != nil {
+		log.Fatal(err)
+	}
+
+	return db
+}
