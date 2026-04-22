@@ -18,10 +18,9 @@ func NewUserRepo(db *sql.DB) *UserRepo {
 }
 
 func (ur *UserRepo) CreateUser(user *models.User) error {
-	user_id := uuid.New().String()
 	_, err := ur.db.Exec(`
 		INSERT INTO users (id, email, username, role, password_hash) VALUES (?,?,?,?,?)
-	`, user_id, user.Email, user.UserName, user.Role, user.PassHash)
+	`, user.ID.String(), user.Email, user.UserName, user.Role, user.PassHash)
 	return err
 }
 
@@ -59,7 +58,6 @@ func (ur *UserRepo) GetUserByID(id uuid.UUID) (*models.User, error) {
 				role,
 				password_hash,
 				created_at
-		
 		FROM users WHERE id = ?
 	`, id).Scan(
 		&user.ID,
