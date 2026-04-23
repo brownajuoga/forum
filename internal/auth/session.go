@@ -18,20 +18,7 @@ const (
 	CookieMaxAge = 604800
 )
 
-func GenerateToken() (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(b), nil
-}
-
 func Create(db *sql.DB, w http.ResponseWriter, user_id uuid.UUID) error {
-	token, err := GenerateToken()
-	if err != nil {
-		return err
-	}
-
 	expires_at := time.Now().Add(Session)
 
 	var new_session models.Session
@@ -57,7 +44,7 @@ func Destroy(db *sql.DB, w http.ResponseWriter, r *http.Request) error {
 	}
 
 	repo := repositories.NewSessionRepo(db)
-	repo.DeleteSession(token)
+	err = repo.DeleteSession(token)
 	ClearCookie(w)
 	
 	return err
@@ -67,11 +54,13 @@ func Validate(db *sql.DB, token uuid.UUID) (string, error) {
 	repo:= repositories.NewSessionRepo(db)
 	s, err := repo.GetSessionByID(token)
 	if err != nil {
-		return "", nil
+		return "", err
 	}
 
 	if time.Now().After(s.ExpiresAt) {
-		repo.DeleteSession(s.ID)
+		if err := repo.DeleteSession(s.ID); err != nil {
+			return "", err
+		} 
 	}
 
 	return s.UserID.String(), nil
