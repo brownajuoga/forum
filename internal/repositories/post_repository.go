@@ -721,6 +721,7 @@ func (r *PostRepository) CreatePost(post *models.Post) error {
         return err
     }
 
+<<<<<<< HEAD
     for _, category := range post.Categories {
         _, err = tx.Exec(`
             INSERT INTO post_categories (post_id, category_id)
@@ -813,6 +814,9 @@ func (r *PostRepository) enrichPost(post *models.Post) error {
         WHERE pc.post_id = ?`,
         post.ID.String(),
     )
+=======
+	id, err := result.LastInsertId()
+>>>>>>> 4a8517b (feat(repo): implement Create and GetByID for posts)
     if err != nil {
         return err
     }
@@ -879,6 +883,7 @@ func (r *PostRepository) UpdatePost(post *models.Post) error {
 
     return nil
 <<<<<<< HEAD
+<<<<<<< HEAD
 }
 
 func (s *PostService) DeletePost(id int) error {
@@ -933,3 +938,35 @@ func (r *PostRepository) GetAllPosts() ([]*models.Post, error) {
     return posts, nil
 }
 >>>>>>> cb245df (feat(repository): implement GetAllPosts for list retrieval)
+=======
+}
+
+func (r *PostRepository) GetPostByID(id int) (*models.Post, error) {
+    query := `
+        SELECT id, user_id, title, content, category_id, created_at
+        FROM posts
+        WHERE id = ?
+    `
+
+    row := r.DB.QueryRow(query, id)
+
+    post := &models.Post{}
+
+    err := row.Scan(
+        &post.ID,
+        &post.UserID,
+        &post.Title,
+        &post.Content,
+        &post.CategoryID,
+        &post.CreatedAt,
+    )
+    if err != nil {
+        if err == sql.ErrNoRows {
+            return nil, fmt.Errorf("post with id %d not found", id)
+        }
+        return nil, err
+    }
+
+    return post, nil
+}
+>>>>>>> 4a8517b (feat(repo): implement Create and GetByID for posts)
