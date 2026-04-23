@@ -59,3 +59,43 @@ func (r *PostRepository) GetPostByID(id int) (*models.Post, error) {
 
     return post, nil
 }
+
+func (r *PostRepository) GetAllPosts() ([]*models.Post, error) {
+    query := `
+        SELECT id, user_id, title, content, category_id, created_at
+        FROM posts
+        ORDER BY created_at DESC
+    `
+
+    rows, err := r.DB.Query(query)
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    posts := []*models.Post{}
+
+    for rows.Next() {
+        post := &models.Post{}
+
+        err := rows.Scan(
+            &post.ID,
+            &post.UserID,
+            &post.Title,
+            &post.Content,
+            &post.CategoryID,
+            &post.CreatedAt,
+        )
+        if err != nil {
+            return nil, err
+        }
+
+        posts = append(posts, post)
+    }
+
+    if err := rows.Err(); err != nil {
+        return nil, err
+    }
+
+    return posts, nil
+}
