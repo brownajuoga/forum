@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"net/http"
 
-	"github.com/google/uuid"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/auth"
 )
 
@@ -33,9 +32,4 @@ func RequireAuth(db *sql.DB) func(http.Handler) http.Handler {
 			h.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
-}
-
-func GetUserID(r *http.Request) (uuid.UUID, bool) {
-	user_id, ok := r.Context().Value(UserIDKey).(uuid.UUID)
-	return user_id, ok
 }
