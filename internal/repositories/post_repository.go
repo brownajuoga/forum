@@ -830,6 +830,7 @@ func (r *PostRepository) enrichPost(post *models.Post) error {
         return err
     }
 
+<<<<<<< HEAD
     return r.DB.QueryRow(`
         SELECT
             COUNT(CASE WHEN reaction_type = 'like' THEN 1 END),
@@ -840,3 +841,19 @@ func (r *PostRepository) enrichPost(post *models.Post) error {
     ).Scan(&post.LikeCount, &post.DislikeCount)
 }
 >>>>>>> 7861cb9 (feat(repository): implemented transactional post creation and relationship mapping)
+=======
+    if rowsAffected == 0 {
+        return fmt.Errorf("post with id %d not found", post.ID)
+    }
+
+    return nil
+}
+
+func (s *PostService) DeletePost(id int) error {
+    if id <= 0 {
+        return fmt.Errorf("invalid post id")
+    }
+
+    return s.repo.DeletePost(id)
+}
+>>>>>>> 59b9876 (feat(repository): implemented DeletePost to remove records by ID)
