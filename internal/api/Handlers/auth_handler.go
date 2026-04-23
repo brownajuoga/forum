@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 )
 
 type AuthHandler struct {
@@ -18,6 +18,7 @@ func NewAuthHandler(authService *services.AuthService) *AuthHandler {
 	}
 }
 
+// serves the registration form
 func (h *AuthHandler) RegisterPage(w http.ResponseWriter, r *http.Request) {
 	tmpl, err := template.ParseFiles("web/templates/register.html")
 	if err != nil {
@@ -27,7 +28,7 @@ func (h *AuthHandler) RegisterPage(w http.ResponseWriter, r *http.Request) {
 	tmpl.Execute(w, nil)
 }
 
-//  user registration
+// handles user registration
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -68,10 +69,10 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Autologin after registration
+	// Auto-login after registration
 	_, session, err := h.authService.Login(email, password)
 	if err != nil {
-		// Registration succeeded but login failed  redirect to login page
+		// Registration succeeded but login failed - redirect to login page
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
@@ -88,7 +89,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// LoginPage serves the login form
+// serves the login form
 func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
 	tmpl, err := template.ParseFiles("web/templates/login.html")
 	if err != nil {
@@ -98,7 +99,7 @@ func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
 	tmpl.Execute(w, nil)
 }
 
-// user login
+// handles user login
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -138,12 +139,12 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// Logout handles user logout
+//  user logout
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	// Get session cookie
 	cookie, err := r.Cookie("session_id")
 	if err == nil {
-		sessionID, parseErr := uuid.Parse(cookie.Value)
+		sessionID, parseErr := uuid.FromString(cookie.Value)
 		if parseErr == nil {
 			h.authService.Logout(sessionID)
 		}
