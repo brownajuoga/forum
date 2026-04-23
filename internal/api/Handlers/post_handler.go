@@ -46,6 +46,7 @@ func (h *PostHandler) GetPostByIDHandler(w http.ResponseWriter, r *http.Request)
     w.Header().Set("Content-Type", "application/json")
     json.NewEncoder(w).Encode(post)
 }
+<<<<<<< HEAD
 
 func (h *PostHandler) GetAllPostsHandler(w http.ResponseWriter, r *http.Request) {
     posts, err := h.service.GetAllPosts()
@@ -107,3 +108,5 @@ func (h *PostHandler) DeletePostHandler(w http.ResponseWriter, r *http.Request) 
 =======
 >>>>>>> f387655 (feat(handler): implemented GetAllPostsHandler to return all records as JSON)
 }
+=======
+>>>>>>> eabb1f9 (feat(handler): implemented GetPostByIDHandler to retrieve posts by URL parameter)
