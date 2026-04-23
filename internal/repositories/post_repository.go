@@ -99,3 +99,34 @@ func (r *PostRepository) GetAllPosts() ([]*models.Post, error) {
 
     return posts, nil
 }
+
+func (r *PostRepository) UpdatePost(post *models.Post) error {
+    query := `
+        UPDATE posts
+        SET title = ?,
+            content = ?,
+            category_id = ?
+        WHERE id = ?
+    `
+
+    result, err := r.DB.Exec(query,
+        post.Title,
+        post.Content,
+        post.CategoryID,
+        post.ID,
+    )
+    if err != nil {
+        return err
+    }
+
+    rowsAffected, err := result.RowsAffected()
+    if err != nil {
+        return err
+    }
+
+    if rowsAffected == 0 {
+        return fmt.Errorf("post with id %d not found", post.ID)
+    }
+
+    return nil
+}
