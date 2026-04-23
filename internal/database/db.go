@@ -34,8 +34,8 @@ func Connect() *sql.DB {
 		);
 
 		CREATE TABLE IF NOT EXISTS sessions (
-			id TEXT PRIMARY KEY,
-			user_id TEXT NOT NULL,
+			id TEXT PRIMARY KEY UNIQUE,
+			user_id TEXT NOT NULL UNIQUE,
 			expires_at DATETIME NOT NULL,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
