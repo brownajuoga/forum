@@ -97,3 +97,13 @@ func (r *reactionRepository) GetCommentReactionCounts(commentID uuid.UUID) (like
 	err = db.DB.QueryRow(query, commentID.String()).Scan(&likes, &dislikes)
 	return
 }
+
+// removes a comments reaction
+func (r *reactionRepository) RemoveCommentReaction(userID, commentID uuid.UUID) error {
+	_, err := db.DB.Exec(
+		"DELETE FROM comment_reactions WHERE user_id = ? AND comment_id = ?",
+		userID.String(),
+		commentID.String(),
+	)
+	return err
+}
