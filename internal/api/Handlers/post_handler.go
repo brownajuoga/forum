@@ -56,6 +56,7 @@ func (h *PostHandler) GetAllPostsHandler(w http.ResponseWriter, r *http.Request)
 
     w.Header().Set("Content-Type", "application/json")
     json.NewEncoder(w).Encode(posts)
+<<<<<<< HEAD
 }
 
 func (h *PostHandler) UpdatePostHandler(w http.ResponseWriter, r *http.Request) {
@@ -103,4 +104,6 @@ func (h *PostHandler) DeletePostHandler(w http.ResponseWriter, r *http.Request) 
     }
 
     w.WriteHeader(http.StatusNoContent)
+=======
+>>>>>>> f387655 (feat(handler): implemented GetAllPostsHandler to return all records as JSON)
 }
