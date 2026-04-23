@@ -50,13 +50,10 @@ func NewTestUser() *models.User {
 }
 
 // sessions
-func NewTestSession() *models.User {
-	return &models.User{
+func NewTestSession(user_id uuid.UUID) *models.Session {
+	return &models.Session{
 		ID:        uuid.New(),
-		Email:     "test@example.com",
-		UserName:  "testuser",
-		Role:      "user",
-		PassHash:  "hashed_password",
-		CreatedAt: time.Now(),
+		UserID:   user_id,
+		ExpiresAt: time.Now().Add(24 * time.Hour),
 	}
 }
