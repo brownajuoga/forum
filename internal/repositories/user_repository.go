@@ -1,39 +1,99 @@
 package repositories
 
 import (
-	"crypto/rand"
-	"fmt"
+
+	db "learn.zone01kisumu.ke/git/aabrown/forum/internal/database"
+
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+
+	"github.com/gofrs/uuid"
 )
 
-// NewUUID generates a random UUID (version 4) as a string.
-// UUID v4 is randomly generated and conforms to RFC 4122.
-func NewUUID() string {
-	// Allocate 16 bytes (128 bits) for the UUID
-	u := make([]byte, 16)
+// Concrete implementation
+type reactionRepository struct{}
 
-	// Fill the byte slice with cryptographically secure random values
-	_, err := rand.Read(u)
-	if err != nil {
-		// In practice, this should almost never fail unless the system's
-		// random number generator is unavailable
-		panic("failed to generate UUID: " + err.Error())
-	}
+// Constructor
+func NewReactionRepository() ReactionRepository {
+	return &reactionRepository{}
+}
+//==============
+//post reactions
+//==============
+// MakePostReaction inserts or updates a user's reaction to a post.
+func (r *reactionRepository) MakePostReaction(reaction *models.PostReaction) error {
+	query := `
+		INSERT INTO post_reactions (user_id, post_id, reaction_type)
+		VALUES (?, ?, ?)
+		ON CONFLICT(user_id, post_id)
+		DO UPDATE SET reaction_type = excluded.reaction_type
+	`
 
-	// Set the version to 4 (random UUID)
-	// Clear the top 4 bits and set them to 0100
-	u[6] = (u[6] & 0x0f) | 0x40
-
-	// Set the variant to RFC 4122
-	// Clear the top 2 bits and set them to 10
-	u[8] = (u[8] & 0x3f) | 0x80
-
-	// Format the UUID into the standard 8-4-4-4-12 hexadecimal string format:
-	// xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-	return fmt.Sprintf("%x-%x-%x-%x-%x",
-		u[0:4],   // first 4 bytes (8 hex chars)
-		u[4:6],   // next 2 bytes (4 hex chars)
-		u[6:8],   // next 2 bytes (4 hex chars, includes version)
-		u[8:10],  // next 2 bytes (4 hex chars, includes variant)
-		u[10:16], // last 6 bytes (12 hex chars)
+	_, err := db.DB.Exec(
+		query,
+		reaction.UserID.String(),
+		reaction.PostID.String(),
+		reaction.ReactionType,
 	)
+
+	return err
+}
+
+// GetPostReactionCounts returns total likes and dislikes for a post.
+func (r *reactionRepository) GetPostReactionCounts(postID uuid.UUID) (likes, dislikes int, err error) {
+	query := `
+		SELECT
+			COALESCE(SUM(CASE WHEN reaction_type = 'like' THEN 1 ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN reaction_type = 'dislike' THEN 1 ELSE 0 END), 0)
+		FROM post_reactions
+		WHERE post_id = ?
+	`
+
+	err = db.DB.QueryRow(query, postID.String()).Scan(&likes, &dislikes)
+	return
+}
+
+//Delete post reaction from database
+func (r *reactionRepository) RemovePostReaction(userID, postID uuid.UUID) error {
+	_, err := db.DB.Exec(
+		"DELETE FROM post_reactions WHERE user_id = ? AND post_id = ?",
+		userID.String(),
+		postID.String(),
+	)
+	return err
+}
+
+//===================
+//comment reactions
+//===================
+// MakeCommentReaction inserts or updates a user's reaction to a comment.
+func (r *reactionRepository) MakeCommentReaction(reaction *models.CommentReaction) error {
+	query := `
+		INSERT INTO comment_reactions (user_id, comment_id, reaction_type)
+		VALUES (?, ?, ?)
+		ON CONFLICT(user_id, comment_id)
+		DO UPDATE SET reaction_type = excluded.reaction_type
+	`
+
+	_, err := db.DB.Exec(
+		query,
+		reaction.UserID.String(),
+		reaction.CommentID.String(),
+		reaction.ReactionType,
+	)
+
+	return err
+}
+
+// GetCommentReactionCounts returns total likes and dislikes for a comment.
+func (r *reactionRepository) GetCommentReactionCounts(commentID uuid.UUID) (likes, dislikes int, err error) {
+	query := `
+		SELECT
+			COALESCE(SUM(CASE WHEN reaction_type = 'like' THEN 1 ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN reaction_type = 'dislike' THEN 1 ELSE 0 END), 0)
+		FROM comment_reactions
+		WHERE comment_id = ?
+	`
+
+	err = db.DB.QueryRow(query, commentID.String()).Scan(&likes, &dislikes)
+	return
 }
