@@ -19,8 +19,9 @@ func NewSessionRepo(db *sql.DB) *SessionRepo {
 
 func (sr *SessionRepo) CreateSession(session *models.Session) error {
 	_, err := sr.db.Exec(`
-		INSERT INTO users (id, email, username, role, password_hash) VALUES (?,?,?,?,?)
-	`, session.ID, session.UserID, session.ExpiresAt)
+		INSERT INTO sessions (id, user_id, expires_at) VALUES (?,?,?)
+		ON CONFLICT (user_id) DO UPDATE SET id = excluded.id, expires_at = excluded.expires_at, created_at = CURRENT_TIMESTAMP
+	`, session.ID.String(), session.UserID.String(), session.ExpiresAt)
 	return err
 }
 
@@ -28,9 +29,9 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 	var session models.Session
 
 	err := sr.db.QueryRow(`
-		SELECT 	id
-				user_id
-				expires_at
+		SELECT 	id,
+				user_id,
+				expires_at,
 				created_at
 		WHERE id = ?
 	`, id).Scan(
@@ -48,11 +49,11 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 }
 
 func (sr *SessionRepo) DeleteSession(id uuid.UUID) error {
-	err := sr.db.QueryRow(`
-		DELETE FROM users WHERE id = ?
-	`, id)
+	_, err := sr.db.Exec(`
+		DELETE FROM sessions WHERE id = ?
+	`, id.String())
 	if err != nil {
-		return err.Err()
+		return err
 	}
 
 	return nil
