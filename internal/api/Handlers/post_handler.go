@@ -28,6 +28,7 @@ func (h *PostHandler) CreatePostHandler(w http.ResponseWriter, r *http.Request) 
     json.NewEncoder(w).Encode(post)
 }
 
+<<<<<<< HEAD
 func (h *PostHandler) GetPostByIDHandler(w http.ResponseWriter, r *http.Request) {
     idStr := r.PathValue("id")
 
@@ -110,3 +111,5 @@ func (h *PostHandler) DeletePostHandler(w http.ResponseWriter, r *http.Request) 
 }
 =======
 >>>>>>> eabb1f9 (feat(handler): implemented GetPostByIDHandler to retrieve posts by URL parameter)
+=======
+>>>>>>> c4c6a00 (feat(handler): implemented CreatePostHandler to process post creation requests)
