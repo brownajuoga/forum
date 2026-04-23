@@ -3,7 +3,7 @@ package repositories
 import (
 	"database/sql"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 )
 
 type CategoryRepositoryImpl struct {
@@ -49,23 +49,28 @@ func (r *CategoryRepositoryImpl) GetCategoryByID(id uuid.UUID) (*models.Category
 	return c, nil
 }
 
-// Additional helper methods for categories
+// creates a new category
 func (r *CategoryRepositoryImpl) CreateCategory(name string) (*models.Category, error) {
-	id := uuid.New()
+	id, err := uuid.NewV4()
+	if err != nil {
+		return nil, err
+	}
 	query := `INSERT INTO categories (id, name) VALUES (?, ?)`
-	_, err := r.db.Exec(query, id.String(), name)
+	_, err = r.db.Exec(query, id.String(), name)
 	if err != nil {
 		return nil, err
 	}
 	return &models.Category{ID: id, Name: name}, nil
 }
 
+// adds a category to a post
 func (r *CategoryRepositoryImpl) AddCategoryToPost(postID, categoryID uuid.UUID) error {
 	query := `INSERT OR IGNORE INTO post_categories (post_id, category_id) VALUES (?, ?)`
 	_, err := r.db.Exec(query, postID.String(), categoryID.String())
 	return err
 }
 
+// returns all categories for a post
 func (r *CategoryRepositoryImpl) GetCategoriesByPost(postID uuid.UUID) ([]*models.Category, error) {
 	query := `
 		SELECT c.id, c.name 

@@ -5,7 +5,7 @@ import (
 	"time"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -35,9 +35,15 @@ func (s *AuthService) Register(email, username, password string) (*models.User, 
 		return nil, errors.New("failed to hash password")
 	}
 
+	// Generate user ID
+	userID, err := uuid.NewV4()
+	if err != nil {
+		return nil, errors.New("failed to generate user ID")
+	}
+
 	// Create user
 	user := &models.User{
-		ID:        uuid.New(),
+		ID:        userID,
 		Email:     email,
 		UserName:  username,
 		Role:      "user",
@@ -53,7 +59,7 @@ func (s *AuthService) Register(email, username, password string) (*models.User, 
 	return user, nil
 }
 
-// Login authenticates a user and creates a session
+// authenticates a user and creates a session
 func (s *AuthService) Login(email, password string) (*models.User, *models.Session, error) {
 	// Get user by email
 	user, err := s.userRepo.GetUserByEmail(email)
@@ -67,9 +73,15 @@ func (s *AuthService) Login(email, password string) (*models.User, *models.Sessi
 		return nil, nil, errors.New("invalid email or password")
 	}
 
+	// Generate session ID
+	sessionID, err := uuid.NewV4()
+	if err != nil {
+		return nil, nil, errors.New("failed to generate session ID")
+	}
+
 	// Create new session
 	session := &models.Session{
-		ID:        uuid.New(),
+		ID:        sessionID,
 		UserID:    user.ID,
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 		CreatedAt: time.Now(),
@@ -83,12 +95,12 @@ func (s *AuthService) Login(email, password string) (*models.User, *models.Sessi
 	return user, session, nil
 }
 
-// Logout- deletes a session
+// Deletes a session
 func (s *AuthService) Logout(sessionID uuid.UUID) error {
 	return s.sessionRepo.DeleteSession(sessionID)
 }
 
-// ValidateSession
+// checks if a session is valid
 func (s *AuthService) ValidateSession(sessionID uuid.UUID) (*models.Session, error) {
 	session, err := s.sessionRepo.GetSessionByID(sessionID)
 	if err != nil {
