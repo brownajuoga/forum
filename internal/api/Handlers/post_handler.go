@@ -28,3 +28,21 @@ func (h *PostHandler) CreatePostHandler(w http.ResponseWriter, r *http.Request) 
     json.NewEncoder(w).Encode(post)
 }
 
+func (h *PostHandler) GetPostByIDHandler(w http.ResponseWriter, r *http.Request) {
+    idStr := r.PathValue("id")
+
+    id, err := strconv.Atoi(idStr)
+    if err != nil {
+        http.Error(w, "invalid post id", http.StatusBadRequest)
+        return
+    }
+
+    post, err := h.service.GetPostByID(id)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusNotFound)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(post)
+}
