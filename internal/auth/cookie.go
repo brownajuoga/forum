@@ -9,24 +9,24 @@ import (
 
 func SetCookie(w http.ResponseWriter, session_id uuid.UUID, max_age int) {
 	http.SetCookie(w, &http.Cookie{
-		Name: CookieName,
-		Value: session_id.String(),
-		Path: "/",
-		MaxAge: max_age,
+		Name:     CookieName,
+		Value:    session_id.String(),
+		Path:     "/",
+		MaxAge:   max_age,
 		HttpOnly: true,
-		Secure: true,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 	})
 }
 
 func ClearCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
-		Name: CookieName,
-		Value: "",
-		Path: "/",
-		MaxAge: -1,
+		Name:     CookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
 		HttpOnly: true,
-		Secure: true,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 	})
 }

@@ -1,14 +1,15 @@
 package testutils
 
 import (
-	"time"
+	"database/sql"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"testing"
-	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
 	_ "github.com/mattn/go-sqlite3"
 )
+
 // user
 func SetupTestDB(t *testing.T) *sql.DB {
 	db, err := sql.Open("sqlite3", ":memory:")

@@ -20,7 +20,7 @@ func NewSessionRepo(db *sql.DB) *SessionRepo {
 func (sr *SessionRepo) CreateSession(session *models.Session) error {
 	_, err := sr.db.Exec(`
 		INSERT INTO users (id, email, username, role, password_hash) VALUES (?,?,?,?,?)
-	`,session.ID, session.UserID, session.ExpiresAt)
+	`, session.ID, session.UserID, session.ExpiresAt)
 	return err
 }
 
@@ -40,7 +40,9 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 		&session.CreatedAt,
 	)
 
-	if err != nil {return nil, err}
+	if err != nil {
+		return nil, err
+	}
 
 	return &session, nil
 }
@@ -52,6 +54,6 @@ func (sr *SessionRepo) DeleteSession(id uuid.UUID) error {
 	if err != nil {
 		return err.Err()
 	}
-	
+
 	return nil
 }

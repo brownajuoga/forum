@@ -26,7 +26,7 @@ func (ur *UserRepo) CreateUser(user *models.User) error {
 
 func (ur *UserRepo) GetUserByEmail(email string) (*models.User, error) {
 	var user models.User
-	
+
 	err := ur.db.QueryRow(`
 		SELECT 	id,
 				email,
@@ -43,8 +43,10 @@ func (ur *UserRepo) GetUserByEmail(email string) (*models.User, error) {
 		&user.PassHash,
 		&user.CreatedAt,
 	)
-	if err != nil {return nil, err}
-	
+	if err != nil {
+		return nil, err
+	}
+
 	return &user, nil
 }
 

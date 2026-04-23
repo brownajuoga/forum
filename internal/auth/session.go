@@ -1,9 +1,7 @@
 package auth
 
 import (
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"net/http"
 	"time"
 
@@ -13,8 +11,8 @@ import (
 )
 
 const (
-	CookieName = "session_id"
-	Session = 24 * time.Hour
+	CookieName   = "session_id"
+	Session      = 24 * time.Hour
 	CookieMaxAge = 604800
 )
 
@@ -24,8 +22,8 @@ func Create(db *sql.DB, w http.ResponseWriter, user_id uuid.UUID) error {
 	var new_session models.Session
 
 	new_session = models.Session{
-		ID: uuid.New(),
-		UserID: user_id,
+		ID:        uuid.New(),
+		UserID:    user_id,
 		ExpiresAt: expires_at,
 	}
 
@@ -46,12 +44,12 @@ func Destroy(db *sql.DB, w http.ResponseWriter, r *http.Request) error {
 	repo := repositories.NewSessionRepo(db)
 	err = repo.DeleteSession(token)
 	ClearCookie(w)
-	
+
 	return err
 }
 
 func Validate(db *sql.DB, token uuid.UUID) (string, error) {
-	repo:= repositories.NewSessionRepo(db)
+	repo := repositories.NewSessionRepo(db)
 	s, err := repo.GetSessionByID(token)
 	if err != nil {
 		return "", err
@@ -60,7 +58,7 @@ func Validate(db *sql.DB, token uuid.UUID) (string, error) {
 	if time.Now().After(s.ExpiresAt) {
 		if err := repo.DeleteSession(s.ID); err != nil {
 			return "", err
-		} 
+		}
 	}
 
 	return s.UserID.String(), nil

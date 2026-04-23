@@ -1,15 +1,14 @@
 package repositories_test
 
 import (
-	"testing"
 	"database/sql"
+	"testing"
 
 	"github.com/google/uuid"
 	_ "github.com/mattn/go-sqlite3"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils/test_utils"
 )
-
 
 func TestCreateUser(t *testing.T) {
 	db := testutils.SetupTestDB(t)

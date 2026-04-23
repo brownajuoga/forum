@@ -21,7 +21,7 @@ func Connect() *sql.DB {
 		PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;
 	`); err != nil {
 		log.Fatal(err)
-	} 
+	}
 
 	if _, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS users (
