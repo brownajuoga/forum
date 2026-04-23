@@ -18,17 +18,37 @@ func main() {
     }
     defer database.Close()
     
+    log.Println("Database connected successfully")
+    
     // Initialize repositories
+    log.Println("Creating user repository...")
     userRepo := repositories.NewUserRepository(database.DB)
+    if userRepo == nil {
+        log.Fatal("Failed to create user repository")
+    }
+    
+    log.Println("Creating session repository...")
     sessionRepo := repositories.NewSessionRepository(database.DB)
+    if sessionRepo == nil {
+        log.Fatal("Failed to create session repository")
+    }
     
     // Initialize services
+    log.Println("Creating auth service...")
     authService := services.NewAuthService(userRepo, sessionRepo)
+    if authService == nil {
+        log.Fatal("Failed to create auth service")
+    }
     
     // Initialize handlers
+    log.Println("Creating auth handler...")
     authHandler := handlers.NewAuthHandler(authService)
+    if authHandler == nil {
+        log.Fatal("Failed to create auth handler")
+    }
     
     // Setup routes
+    log.Println("Setting up routes...")
     r := router.NewRoutes(authHandler)
     
     // Start server
