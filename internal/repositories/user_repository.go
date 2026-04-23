@@ -20,20 +20,47 @@ func NewReactionRepository() ReactionRepository {
 //==============
 //post reactions
 //==============
-// MakePostReaction inserts or updates a user's reaction to a post.
+// MakePostReaction inserts or updates a user's reaction to a post
 func (r *reactionRepository) MakePostReaction(reaction *models.PostReaction) error {
-	query := `
-		INSERT INTO post_reactions (user_id, post_id, reaction_type)
-		VALUES (?, ?, ?)
-		ON CONFLICT(user_id, post_id)
-		DO UPDATE SET reaction_type = excluded.reaction_type
-	`
+	var existing string
 
-	_, err := db.DB.Exec(
-		query,
+	err := db.DB.QueryRow(
+		"SELECT reaction_type FROM post_reactions WHERE user_id = ? AND post_id = ?",
 		reaction.UserID.String(),
 		reaction.PostID.String(),
+	).Scan(&existing)
+
+	// No existing reaction → INSERT
+	if err == sql.ErrNoRows {
+		_, err := db.DB.Exec(
+			"INSERT INTO post_reactions (user_id, post_id, reaction_type) VALUES (?, ?, ?)",
+			reaction.UserID.String(),
+			reaction.PostID.String(),
+			reaction.ReactionType,
+		)
+		return err
+	}
+
+	if err != nil {
+		return err
+	}
+
+	// Same reaction → UNDO (DELETE)
+	if existing == string(reaction.ReactionType) {
+		_, err := db.DB.Exec(
+			"DELETE FROM post_reactions WHERE user_id = ? AND post_id = ?",
+			reaction.UserID.String(),
+			reaction.PostID.String(),
+		)
+		return err
+	}
+
+	// Different reaction → UPDATE
+	_, err = db.DB.Exec(
+		"UPDATE post_reactions SET reaction_type = ? WHERE user_id = ? AND post_id = ?",
 		reaction.ReactionType,
+		reaction.UserID.String(),
+		reaction.PostID.String(),
 	)
 
 	return err
