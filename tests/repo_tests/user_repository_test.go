@@ -145,3 +145,17 @@ func TestGetUserByID_NotFound(t *testing.T) {
 		t.Errorf("expected sql.ErrNoRows, got: %v", err)
 	}
 }
+
+func TestDeleteUser(t *testing.T) {
+	db := setupTestDB(t)
+	defer db.Close()
+
+	repo := repositories.NewUserRepo(db)
+	user := newTestUser()
+	_ = repo.CreateUser(user)
+
+	err := repo.DeleteUser(user.ID)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+}

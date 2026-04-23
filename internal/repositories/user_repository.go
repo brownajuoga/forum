@@ -73,3 +73,13 @@ func (ur *UserRepo) GetUserByID(id uuid.UUID) (*models.User, error) {
 
 	return &user, nil
 }
+
+func (ur *UserRepo) DeleteUser(id uuid.UUID) error {
+	err := ur.db.QueryRow(`
+		DELETE FROM users WHERE id = ?
+	`, id)
+	if err != nil {
+		return err.Err()
+	}
+	return nil
+}
