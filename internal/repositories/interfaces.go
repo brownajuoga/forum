@@ -2,7 +2,7 @@ package repositories
 
 import (
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid"
 )
 
 type UserRepository interface {
