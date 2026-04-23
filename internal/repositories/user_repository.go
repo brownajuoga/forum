@@ -2,9 +2,10 @@ package repositories
 
 import (
 
+	"database/sql"
 	db "learn.zone01kisumu.ke/git/aabrown/forum/internal/database"
-
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+
 
 	"github.com/gofrs/uuid"
 )
@@ -62,6 +63,26 @@ func (r *reactionRepository) RemovePostReaction(userID, postID uuid.UUID) error 
 	return err
 }
 
+
+func (r *reactionRepository) GetPostReaction(userID, postID uuid.UUID) (models.ReactionType, error) {
+	var reaction string
+
+	err := db.DB.QueryRow(
+		"SELECT reaction_type FROM post_reactions WHERE user_id = ? AND post_id = ?",
+		userID.String(),
+		postID.String(),
+	).Scan(&reaction)
+
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+
+	return models.ReactionType(reaction), nil
+}
+
 //===================
 //comment reactions
 //===================
@@ -83,6 +104,27 @@ func (r *reactionRepository) MakeCommentReaction(reaction *models.CommentReactio
 
 	return err
 }
+
+
+func (r *reactionRepository) GetCommentReaction(userID, commentID uuid.UUID) (models.ReactionType, error) {
+	var reaction string
+
+	err := db.DB.QueryRow(
+		"SELECT reaction_type FROM comment_reactions WHERE user_id = ? AND comment_id = ?",
+		userID.String(),
+		commentID.String(),
+	).Scan(&reaction)
+
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+
+	return models.ReactionType(reaction), nil
+}
+
 
 // GetCommentReactionCounts returns total likes and dislikes for a comment.
 func (r *reactionRepository) GetCommentReactionCounts(commentID uuid.UUID) (likes, dislikes int, err error) {
@@ -107,3 +149,4 @@ func (r *reactionRepository) RemoveCommentReaction(userID, commentID uuid.UUID) 
 	)
 	return err
 }
+
