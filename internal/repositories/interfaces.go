@@ -1,4 +1,4 @@
-package repositories
+internal/repositoriescdinternal/repositoriescdpackage repositories
 
 import (
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
