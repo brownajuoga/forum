@@ -130,3 +130,11 @@ func (r *PostRepository) UpdatePost(post *models.Post) error {
 
     return nil
 }
+
+func (s *PostService) DeletePost(id int) error {
+    if id <= 0 {
+        return fmt.Errorf("invalid post id")
+    }
+
+    return s.repo.DeletePost(id)
+}
