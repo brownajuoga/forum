@@ -14,7 +14,7 @@ func main() {
 	defer db.Close()
 
 	port := ":8089"
-	r := router.NewRoutes()
+	r := router.NewRoutes(db)
 
 	fmt.Printf("Starting server http://localhost%v\n", port)
 	if err := http.ListenAndServe(port, r); err != nil {
