@@ -804,6 +804,7 @@ func (r *PostRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
     return post, nil
 }
 
+<<<<<<< HEAD
 func (r *PostRepository) enrichPost(post *models.Post) error {
     rows, err := r.DB.Query(`
         SELECT c.id, c.name
@@ -891,3 +892,44 @@ func (s *PostService) DeletePost(id int) error {
 =======
 }
 >>>>>>> d142fe3 (feat(repo): implemented UpdatePost to modify existing records by ID)
+=======
+func (r *PostRepository) GetAllPosts() ([]*models.Post, error) {
+    query := `
+        SELECT id, user_id, title, content, category_id, created_at
+        FROM posts
+        ORDER BY created_at DESC
+    `
+
+    rows, err := r.DB.Query(query)
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    posts := []*models.Post{}
+
+    for rows.Next() {
+        post := &models.Post{}
+
+        err := rows.Scan(
+            &post.ID,
+            &post.UserID,
+            &post.Title,
+            &post.Content,
+            &post.CategoryID,
+            &post.CreatedAt,
+        )
+        if err != nil {
+            return nil, err
+        }
+
+        posts = append(posts, post)
+    }
+
+    if err := rows.Err(); err != nil {
+        return nil, err
+    }
+
+    return posts, nil
+}
+>>>>>>> cb245df (feat(repository): implement GetAllPosts for list retrieval)
