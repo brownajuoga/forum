@@ -46,3 +46,14 @@ func (h *PostHandler) GetPostByIDHandler(w http.ResponseWriter, r *http.Request)
     w.Header().Set("Content-Type", "application/json")
     json.NewEncoder(w).Encode(post)
 }
+
+func (h *PostHandler) GetAllPostsHandler(w http.ResponseWriter, r *http.Request) {
+    posts, err := h.service.GetAllPosts()
+    if err != nil {
+        http.Error(w, "failed to fetch posts", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(posts)
+}
