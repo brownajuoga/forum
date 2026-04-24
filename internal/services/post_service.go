@@ -5,6 +5,10 @@ import (
 	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
+<<<<<<< HEAD
+=======
+	"github.com/gofrs/uuid/v5"
+>>>>>>> 7eab44f (chore(repository): update UUID package from google/uuid to gofrs/uuid)
 )
 
 type PostService struct {
