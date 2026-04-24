@@ -3,7 +3,7 @@ package repositories
 import (
 	"database/sql"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 )
 
@@ -22,14 +22,14 @@ func (r *SQLiteCommentRepository) Create(comment *models.Comment) error {
 	query := `
 		INSERT INTO comments (id, post_id, user_id, parent_id, content, depth, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?)`
-	
-	_, err := r.db.Exec(query, 
-		comment.ID, 
-		comment.PostID, 
-		comment.UserID, 
-		comment.ParentID, 
-		comment.Content, 
-		comment.Depth, 
+
+	_, err := r.db.Exec(query,
+		comment.ID,
+		comment.PostID,
+		comment.UserID,
+		comment.ParentID,
+		comment.Content,
+		comment.Depth,
 		comment.CreatedAt,
 	)
 	return err
@@ -86,4 +86,3 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
 	}
 	return comments, nil
 }
-

@@ -3,7 +3,7 @@ package Handlers
 import (
 	"net/http"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 )
 
@@ -24,9 +24,9 @@ func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Req
 	// 1. Get data from the form
 	content := r.FormValue("content")
 	postIDStr := r.FormValue("post_id")
-	
+
 	// 2. Parse the Post ID (turning text into a UUID)
-	postID, err := uuid.Parse(postIDStr)
+	postID, err := uuid.FromString(postIDStr)
 	if err != nil {
 		http.Error(w, "Invalid post ID", http.StatusBadRequest)
 		return
@@ -34,7 +34,7 @@ func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Req
 
 	// 3. Get the User ID from the session (Logic depends on your auth system)
 	// For now, we assume you have a way to get the logged-in user's ID
-	userID := uuid.New() // Placeholder: Replace with actual logged-in user ID
+	userID := uuid.Must(uuid.NewV4()) // Placeholder: Replace with actual logged-in user ID
 
 	// 4. Call your Service (The Brain) to save the comment
 	err = h.service.AddComment(content, postID, userID, nil)

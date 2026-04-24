@@ -2,7 +2,8 @@ package services
 
 import (
 	"time"
-	"github.com/google/uuid"
+
+	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 )
@@ -17,7 +18,7 @@ func NewCommentService(repo repositories.CommentRepository) *CommentService {
 
 func (s *CommentService) AddComment(content string, postID, userID uuid.UUID, parentID *uuid.UUID) error {
 	newComment := &models.Comment{
-		ID:        uuid.New(),
+		ID:        uuid.Must(uuid.NewV4()),
 		PostID:    postID,
 		UserID:    userID,
 		ParentID:  parentID,
