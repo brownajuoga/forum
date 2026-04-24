@@ -1,7 +1,11 @@
 package repositories_test
 
 import (
+<<<<<<< HEAD
 	// "database/sql"
+=======
+	"database/sql"
+>>>>>>> 6e53b37 (test(repository): add unit tests for post repository CRUD operations)
 	"testing"
 
 	"github.com/gofrs/uuid/v5"
@@ -17,7 +21,11 @@ func TestCreatePost(t *testing.T) {
 	repo := repositories.NewPostRepo(db)
 	post := testutils.NewTestPost()
 
+<<<<<<< HEAD
 	err := repo.CreatePost(&post)
+=======
+	err := repo.CreatePost(post)
+>>>>>>> 6e53b37 (test(repository): add unit tests for post repository CRUD operations)
 	if err != nil {
 		t.Fatalf("expected no error, got: %v", err)
 	}
@@ -29,7 +37,11 @@ func TestGetPostByID(t *testing.T) {
 
 	repo := repositories.NewPostRepo(db)
 	post := testutils.NewTestPost()
+<<<<<<< HEAD
 	_ = repo.CreatePost(&post)
+=======
+	_ = repo.CreatePost(post)
+>>>>>>> 6e53b37 (test(repository): add unit tests for post repository CRUD operations)
 
 	found, err := repo.GetPostByID(post.ID)
 	if err != nil {
@@ -55,8 +67,13 @@ func TestListAllPosts(t *testing.T) {
 	post2 := testutils.NewTestPost()
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
+<<<<<<< HEAD
 	_ = repo.CreatePost(&post1)
 	_ = repo.CreatePost(&post2)
+=======
+	_ = repo.CreatePost(post1)
+	_ = repo.CreatePost(post2)
+>>>>>>> 6e53b37 (test(repository): add unit tests for post repository CRUD operations)
 
 	posts, err := repo.ListAllPosts()
 	if err != nil {
@@ -77,8 +94,13 @@ func TestListPostsByUser(t *testing.T) {
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.UserID = post1.UserID
 	post2.Title = "Second Post"
+<<<<<<< HEAD
 	_ = repo.CreatePost(&post1)
 	_ = repo.CreatePost(&post2)
+=======
+	_ = repo.CreatePost(post1)
+	_ = repo.CreatePost(post2)
+>>>>>>> 6e53b37 (test(repository): add unit tests for post repository CRUD operations)
 
 	posts, err := repo.ListPostsByUser(post1.UserID)
 	if err != nil {
@@ -98,8 +120,13 @@ func TestListPostsByCategory(t *testing.T) {
 	post2 := testutils.NewTestPost()
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
+<<<<<<< HEAD
 	_ = repo.CreatePost(&post1)
 	_ = repo.CreatePost(&post2)
+=======
+	_ = repo.CreatePost(post1)
+	_ = repo.CreatePost(post2)
+>>>>>>> 6e53b37 (test(repository): add unit tests for post repository CRUD operations)
 
 	// Associate post1 with a category
 	categoryID := uuid.Must(uuid.NewV4())
@@ -131,8 +158,13 @@ func TestListPostsLikedByUser(t *testing.T) {
 	post2 := testutils.NewTestPost()
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
+<<<<<<< HEAD
 	_ = repo.CreatePost(&post1)
 	_ = repo.CreatePost(&post2)
+=======
+	_ = repo.CreatePost(post1)
+	_ = repo.CreatePost(post2)
+>>>>>>> 6e53b37 (test(repository): add unit tests for post repository CRUD operations)
 
 	// User likes post1
 	_, err := db.Exec(`
