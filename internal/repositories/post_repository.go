@@ -170,9 +170,7 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 			return nil, err
 		}
 
-		// -------------------------
 		// Categories
-		// -------------------------
 		catRows, err := r.db.Query(`
 			SELECT c.name
 			FROM categories c
@@ -188,9 +186,7 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 			catRows.Close()
 		}
 
-		// -------------------------
 		// Reactions
-		// -------------------------
 		reactionRows, err := r.db.Query(`
 			SELECT reaction_type
 			FROM post_reactions
