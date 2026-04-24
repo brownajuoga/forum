@@ -1,20 +1,25 @@
 package handlers
 
 import (
+	"database/sql"
 	"html/template"
 	"net/http"
 	"strings"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
+
 	"github.com/gofrs/uuid/v5"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/auth"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 )
 
 type AuthHandler struct {
 	authService *services.AuthService
+	db *sql.DB
 }
 
-func NewAuthHandler(authService *services.AuthService) *AuthHandler {
+func NewAuthHandler(authService *services.AuthService, db *sql.DB) *AuthHandler {
 	return &AuthHandler{
 		authService: authService,
+		db: db,
 	}
 }
 
@@ -69,22 +74,10 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Auto-login after registration
-	_, session, err := h.authService.Login(email, password)
-	if err != nil {
-		// Registration succeeded but login failed - redirect to login page
+	if err := auth.Create(h.db, w, user.ID); err != nil {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
-
-	// Set session cookie
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_id",
-		Value:    session.ID.String(),
-		Expires:  session.ExpiresAt,
-		HttpOnly: true,
-		Path:     "/",
-	})
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -120,45 +113,23 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, session, err := h.authService.Login(email, password)
+	user, _, err := h.authService.Login(email, password)
 	if err != nil {
 		h.renderLoginError(w, err.Error())
 		return
 	}
 
-	// Set session cookie
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_id",
-		Value:    session.ID.String(),
-		Expires:  session.ExpiresAt,
-		HttpOnly: true,
-		Path:     "/",
-	})
+	if err := auth.Create(h.db, w, user.ID); err != nil {
+		h.renderLoginError(w, "Failed to create session")
+		return
+	}
 
-	// Redirect to homepage
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 //  user logout
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	// Get session cookie
-	cookie, err := r.Cookie("session_id")
-	if err == nil {
-		sessionID, parseErr := uuid.FromString(cookie.Value)
-		if parseErr == nil {
-			h.authService.Logout(sessionID)
-		}
-	}
-
-	// Clear cookie
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_id",
-		Value:    "",
-		MaxAge:   -1,
-		HttpOnly: true,
-		Path:     "/",
-	})
-
+	auth.Destroy(h.db, w, r)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -178,4 +149,17 @@ func (h *AuthHandler) renderLoginError(w http.ResponseWriter, errorMsg string) {
 		"Error": errorMsg,
 	}
 	tmpl.Execute(w, data)
+}
+
+func (h *AuthHandler) GetCurrentUserID(r *http.Request) (uuid.UUID, error) {
+	token, err := auth.GetCookieValue(r)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	
+	userID, err := auth.Validate(h.db, token)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return uuid.FromString(userID)
 }
