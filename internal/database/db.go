@@ -21,7 +21,7 @@ func Connect() *sql.DB {
 		PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;
 	`); err != nil {
 		log.Fatal(err)
-	} 
+	}
 
 	if _, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS users (
@@ -34,8 +34,8 @@ func Connect() *sql.DB {
 		);
 
 		CREATE TABLE IF NOT EXISTS sessions (
-			id TEXT PRIMARY KEY,
-			user_id TEXT NOT NULL,
+			id TEXT PRIMARY KEY UNIQUE,
+			user_id TEXT NOT NULL UNIQUE,
 			expires_at DATETIME NOT NULL,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
