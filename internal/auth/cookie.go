@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 )
 
 func SetCookie(w http.ResponseWriter, session_id uuid.UUID, max_age int) {
@@ -39,5 +39,5 @@ func GetCookieValue(r *http.Request) (uuid.UUID, error) {
 	if cookie.Value == "" {
 		return uuid.Nil, errors.New("empty session cookie")
 	}
-	return uuid.MustParse(cookie.Value), nil
+	return uuid.FromString(cookie.Value)
 }
