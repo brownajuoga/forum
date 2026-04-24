@@ -193,12 +193,32 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 			catRows.Close()
 >>>>>>> fc6057d (refactor(repository): update UUID parsing to use FromString method and add likes/dislikes fields to Post model)
 		}
+<<<<<<< HEAD
 		for catRows.Next() {
 			var cat models.Category
 			var catID string
 			if err := catRows.Scan(&catID, &cat.Name); err != nil {
 				catRows.Close()
 				return nil, err
+=======
+
+		// Reactions
+		reactionRows, err := r.db.Query(`
+			SELECT reaction_type
+			FROM post_reactions
+			WHERE post_id = ?
+		`, post.ID.String())
+		if err == nil {
+			for reactionRows.Next() {
+				var rtype string
+				reactionRows.Scan(&rtype)
+
+				if rtype == "like" {
+					post.Likes++
+				} else if rtype == "dislike" {
+					post.Dislikes++
+				}
+>>>>>>> 7469d9c (chore(repository): add google/uuid dependency and clean up comments in post repository)
 			}
 			cat.ID, _ = uuid.FromString(catID)
 			post.Categories = append(post.Categories, cat)
