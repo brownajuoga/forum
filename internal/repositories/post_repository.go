@@ -16,7 +16,7 @@ func NewPostRepo(db *sql.DB) *postRepository {
 }
 
 func (r *postRepository) DB() *sql.DB {
-    return r.db
+	return r.db
 }
 
 func (r *postRepository) CreatePost(post *models.Post) error {
@@ -102,8 +102,8 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 			return nil, err
 		}
 		post.Categories = append(post.Categories, models.Category{
-	        Name: name,
-    })
+			Name: name,
+		})
 	}
 
 	reactionRows, err := r.db.Query(`
@@ -123,9 +123,9 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		}
 
 		if rtype == "like" {
-			post.Likes++
+			post.LikeCount++
 		} else if rtype == "dislike" {
-			post.Dislikes++
+			post.DislikeCount++
 		}
 	}
 
@@ -185,8 +185,8 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 				var name string
 				catRows.Scan(&name)
 				post.Categories = append(post.Categories, models.Category{
-	                Name: name,
-                })
+					Name: name,
+				})
 			}
 			catRows.Close()
 		}
@@ -203,9 +203,9 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 				reactionRows.Scan(&rtype)
 
 				if rtype == "like" {
-					post.Likes++
+					post.LikeCount++
 				} else if rtype == "dislike" {
-					post.Dislikes++
+					post.DislikeCount++
 				}
 			}
 			reactionRows.Close()
