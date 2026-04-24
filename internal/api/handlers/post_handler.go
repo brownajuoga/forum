@@ -1,0 +1,191 @@
+package handlers
+
+import (
+	"html/template"
+	"net/http"
+	"strings"
+
+	"github.com/gofrs/uuid/v5"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
+)
+
+type PostHandler struct {
+	service *services.PostService
+}
+
+func NewPostHandler(service *services.PostService) *PostHandler {
+	return &PostHandler{service: service}
+}
+
+func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid form", http.StatusBadRequest)
+		return
+	}
+
+	userIDStr := strings.TrimSpace(r.FormValue("user_id"))
+	title := strings.TrimSpace(r.FormValue("title"))
+	content := strings.TrimSpace(r.FormValue("content"))
+	categoryStrs := r.Form["categories"]
+
+	userID, err := uuid.FromString(userIDStr)
+	if err != nil {
+		h.renderCreatePostError(w, "Invalid user ID")
+		return
+	}
+
+	post := &models.Post{
+		ID:      uuid.Must(uuid.NewV4()),
+		UserID:  userID,
+		Title:   title,
+		Content: content,
+	}
+
+	for _, cat := range categoryStrs {
+		catID, err := uuid.FromString(cat)
+		if err != nil {
+			h.renderCreatePostError(w, "Invalid category ID: "+cat)
+			return
+		}
+		post.Categories = append(post.Categories, models.Category{ID: catID})
+	}
+
+	if err := h.service.CreatePost(post); err != nil {
+		h.renderCreatePostError(w, err.Error())
+		return
+	}
+
+	http.Redirect(w, r, "/posts", http.StatusSeeOther)
+}
+
+func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
+	idStr := r.URL.Query().Get("id")
+	id, err := uuid.FromString(idStr)
+	if err != nil {
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
+
+	post, err := h.service.GetPostByID(id)
+	if err != nil {
+		http.Error(w, "Post not found", http.StatusNotFound)
+		return
+	}
+
+	tmpl, err := template.ParseFiles("web/templates/post.html")
+	if err != nil {
+		http.Error(w, "Template error", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl.Execute(w, map[string]interface{}{
+		"Post": post,
+	})
+}
+
+func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
+	posts, err := h.service.ListAllPosts()
+	if err != nil {
+		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl, err := template.ParseFiles("web/templates/posts.html")
+	if err != nil {
+		http.Error(w, "Template error", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl.Execute(w, map[string]interface{}{
+		"Posts": posts,
+	})
+}
+
+func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
+	idStr := r.URL.Query().Get("user_id")
+	userID, err := uuid.FromString(idStr)
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
+
+	posts, err := h.service.ListPostsByUser(userID)
+	if err != nil {
+		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl, err := template.ParseFiles("web/templates/posts.html")
+	if err != nil {
+		http.Error(w, "Template error", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl.Execute(w, map[string]interface{}{
+		"Posts": posts,
+	})
+}
+
+func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request) {
+	idStr := r.URL.Query().Get("category_id")
+	categoryID, err := uuid.FromString(idStr)
+	if err != nil {
+		http.Error(w, "Invalid category ID", http.StatusBadRequest)
+		return
+	}
+
+	posts, err := h.service.ListPostsByCategory(categoryID)
+	if err != nil {
+		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl, err := template.ParseFiles("web/templates/posts.html")
+	if err != nil {
+		http.Error(w, "Template error", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl.Execute(w, map[string]interface{}{
+		"Posts": posts,
+	})
+}
+
+func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
+	idStr := r.URL.Query().Get("user_id")
+	userID, err := uuid.FromString(idStr)
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
+
+	posts, err := h.service.ListPostsLikedByUser(userID)
+	if err != nil {
+		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl, err := template.ParseFiles("web/templates/posts.html")
+	if err != nil {
+		http.Error(w, "Template error", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl.Execute(w, map[string]interface{}{
+		"Posts": posts,
+	})
+}
+
+// Helper: render create post page with an error
+func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, errorMsg string) {
+	tmpl, _ := template.ParseFiles("web/templates/create_post.html")
+	tmpl.Execute(w, map[string]interface{}{
+		"Error": errorMsg,
+	})
+}
