@@ -48,6 +48,46 @@ func (r *postRepository) CreatePost(post *models.Post) error {
 	return tx.Commit()
 }
 
+func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
+	post := &models.Post{}
+	var postID string
+	var userID string
+
+	err := r.db.QueryRow(`
+		SELECT 
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+		FROM posts p
+		JOIN users u ON u.id = p.user_id
+		WHERE p.id = ?
+	`, id.String()).Scan(
+		&postID,
+		&userID,
+		&post.AuthorName,
+		&post.Title,
+		&post.Content,
+		&post.CreatedAt,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	post.ID, _ = uuid.Parse(postID)
+	post.UserID, _ = uuid.Parse(userID)
+
+    	err = r.attachCategories(post)
+	if err != nil {
+		return nil, err
+	}
+
+    	err = r.attachReactions(post)
+	if err != nil {
+		return nil, err
+	}
+
+	return post, nil
+}
+
 func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 	rows, err := r.db.Query(`
 		SELECT 
@@ -99,14 +139,142 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 	return posts, nil
 }
 
-func (r *postRepository) attachReactions(post *models.Post) error {
-	row := r.db.QueryRow(`
+func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, error) {
+	rows, err := r.db.Query(`
 		SELECT 
-			COUNT(CASE WHEN reaction_type = 'like' THEN 1 END),
-			COUNT(CASE WHEN reaction_type = 'dislike' THEN 1 END)
-		FROM post_reactions
-		WHERE post_id = ?
-	`, post.ID.String())
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+		FROM posts p
+		JOIN users u ON u.id = p.user_id
+		WHERE p.user_id = ?
+		ORDER BY p.created_at DESC
+	`, userID.String())
 
-	return row.Scan(&post.LikeCount, &post.DislikeCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []*models.Post
+
+	for rows.Next() {
+		post := &models.Post{}
+		var postID string
+		var uid string
+
+		err := rows.Scan(
+			&postID,
+			&uid,
+			&post.AuthorName,
+			&post.Title,
+			&post.Content,
+			&post.CreatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(uid)
+
+		_ = r.attachCategories(post)
+		_ = r.attachReactions(post)
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
+}
+
+func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Post, error) {
+	rows, err := r.db.Query(`
+		SELECT 
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+		FROM posts p
+		JOIN users u ON u.id = p.user_id
+		JOIN post_categories pc ON pc.post_id = p.id
+		WHERE pc.category_id = ?
+		ORDER BY p.created_at DESC
+	`, categoryID.String())
+
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []*models.Post
+
+	for rows.Next() {
+		post := &models.Post{}
+		var postID string
+		var userID string
+
+		err := rows.Scan(
+			&postID,
+			&userID,
+			&post.AuthorName,
+			&post.Title,
+			&post.Content,
+			&post.CreatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(userID)
+
+		_ = r.attachCategories(post)
+		_ = r.attachReactions(post)
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
+}
+
+func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post, error) {
+	rows, err := r.db.Query(`
+		SELECT 
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+		FROM posts p
+		JOIN users u ON u.id = p.user_id
+		JOIN post_reactions pr ON pr.post_id = p.id
+		WHERE pr.user_id = ? AND pr.reaction_type = 'like'
+		ORDER BY p.created_at DESC
+	`, userID.String())
+
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []*models.Post
+
+	for rows.Next() {
+		post := &models.Post{}
+		var postID string
+		var uid string
+
+		err := rows.Scan(
+			&postID,
+			&uid,
+			&post.AuthorName,
+			&post.Title,
+			&post.Content,
+			&post.CreatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(uid)
+
+		_ = r.attachCategories(post)
+		_ = r.attachReactions(post)
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
 }
