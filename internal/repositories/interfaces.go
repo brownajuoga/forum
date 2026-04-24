@@ -1,4 +1,4 @@
-package repositories
+internal/repositoriescdinternal/repositoriescdpackage repositories
 
 import (
 	"github.com/gofrs/uuid/v5"

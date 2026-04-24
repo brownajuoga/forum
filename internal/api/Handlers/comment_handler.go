@@ -1,0 +1,48 @@
+package Handlers
+
+import (
+	"net/http"
+
+	"github.com/google/uuid"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
+)
+
+type CommentHandler struct {
+	service *services.CommentService
+}
+
+func NewCommentHandler(service *services.CommentService) *CommentHandler {
+	return &CommentHandler{service: service}
+}
+
+func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// 1. Get data from the form
+	content := r.FormValue("content")
+	postIDStr := r.FormValue("post_id")
+	
+	// 2. Parse the Post ID (turning text into a UUID)
+	postID, err := uuid.Parse(postIDStr)
+	if err != nil {
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
+
+	// 3. Get the User ID from the session (Logic depends on your auth system)
+	// For now, we assume you have a way to get the logged-in user's ID
+	userID := uuid.New() // Placeholder: Replace with actual logged-in user ID
+
+	// 4. Call your Service (The Brain) to save the comment
+	err = h.service.AddComment(content, postID, userID, nil)
+	if err != nil {
+		http.Error(w, "Failed to create comment", http.StatusInternalServerError)
+		return
+	}
+
+	// 5. Success! Send the user back to the post page
+	http.Redirect(w, r, "/post/view?id="+postIDStr, http.StatusSeeOther)
+}
