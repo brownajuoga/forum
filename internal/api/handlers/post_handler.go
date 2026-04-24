@@ -34,7 +34,7 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	content := strings.TrimSpace(r.FormValue("content"))
 	categoryStrs := r.Form["categories"]
 
-	userID, err := uuid.Parse(userIDStr)
+	userID, err := uuid.FromString(userIDStr)
 	if err != nil {
 		h.renderCreatePostError(w, "Invalid user ID")
 		return
@@ -48,7 +48,7 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, cat := range categoryStrs {
-		catID, err := uuid.Parse(cat)
+		catID, err := uuid.FromString(cat)
 		if err != nil {
 			h.renderCreatePostError(w, "Invalid category ID: "+cat)
 			return
@@ -66,7 +66,7 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 
 func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("id")
-	id, err := uuid.Parse(idStr)
+	id, err := uuid.FromString(idStr)
 	if err != nil {
 		http.Error(w, "Invalid post ID", http.StatusBadRequest)
 		return
@@ -109,7 +109,7 @@ func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
 
 func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("user_id")
-	userID, err := uuid.Parse(idStr)
+	userID, err := uuid.FromString(idStr)
 	if err != nil {
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
 		return
@@ -134,7 +134,7 @@ func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("category_id")
-	categoryID, err := uuid.Parse(idStr)
+	categoryID, err := uuid.FromString(idStr)
 	if err != nil {
 		http.Error(w, "Invalid category ID", http.StatusBadRequest)
 		return
@@ -159,7 +159,7 @@ func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request
 
 func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("user_id")
-	userID, err := uuid.Parse(idStr)
+	userID, err := uuid.FromString(idStr)
 	if err != nil {
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
 		return

@@ -11,8 +11,12 @@ type postRepository struct {
 	db *sql.DB
 }
 
-func NewPostRepository(db *sql.DB) PostRepository {
+func NewPostRepo(db *sql.DB) *postRepository {
 	return &postRepository{db: db}
+}
+
+func (r *postRepository) DB() *sql.DB {
+    return r.db
 }
 
 func (r *postRepository) CreatePost(post *models.Post) error {
@@ -68,12 +72,12 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		return nil, err
 	}
 
-	post.ID, err = uuid.Parse(postID)
+	post.ID, err = uuid.FromString(postID)
 	if err != nil {
 		return nil, err
 	}
 
-	post.UserID, err = uuid.Parse(userID)
+	post.UserID, err = uuid.FromString(userID)
 	if err != nil {
 		return nil, err
 	}
@@ -97,12 +101,11 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		if err := catRows.Scan(&name); err != nil {
 			return nil, err
 		}
-		post.Categories = append(post.Categories, name)
+		post.Categories = append(post.Categories, models.Category{
+	        Name: name,
+    })
 	}
 
-	// -------------------------
-	// Reactions (INLINE FIX)
-	// -------------------------
 	reactionRows, err := r.db.Query(`
 		SELECT reaction_type
 		FROM post_reactions
@@ -160,12 +163,12 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 			return nil, err
 		}
 
-		post.ID, err = uuid.Parse(postID)
+		post.ID, err = uuid.FromString(postID)
 		if err != nil {
 			return nil, err
 		}
 
-		post.UserID, err = uuid.Parse(userID)
+		post.UserID, err = uuid.FromString(userID)
 		if err != nil {
 			return nil, err
 		}
@@ -181,7 +184,9 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 			for catRows.Next() {
 				var name string
 				catRows.Scan(&name)
-				post.Categories = append(post.Categories, name)
+				post.Categories = append(post.Categories, models.Category{
+	                Name: name,
+                })
 			}
 			catRows.Close()
 		}
@@ -245,8 +250,8 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 			return nil, err
 		}
 
-		post.ID, _ = uuid.Parse(postID)
-		post.UserID, _ = uuid.Parse(uid)
+		post.ID, _ = uuid.FromString(postID)
+		post.UserID, _ = uuid.FromString(uid)
 
 		posts = append(posts, post)
 	}
@@ -288,8 +293,8 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 			return nil, err
 		}
 
-		post.ID, _ = uuid.Parse(postID)
-		post.UserID, _ = uuid.Parse(userID)
+		post.ID, _ = uuid.FromString(postID)
+		post.UserID, _ = uuid.FromString(userID)
 
 		posts = append(posts, post)
 	}
@@ -331,8 +336,8 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 			return nil, err
 		}
 
-		post.ID, _ = uuid.Parse(postID)
-		post.UserID, _ = uuid.Parse(uid)
+		post.ID, _ = uuid.FromString(postID)
+		post.UserID, _ = uuid.FromString(uid)
 
 		posts = append(posts, post)
 	}

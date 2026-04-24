@@ -32,6 +32,8 @@ type Post struct {
 	Categories   []Category `db:"-" json:"categories"`
 	LikeCount    int        `db:"-" json:"like_count"`
 	DislikeCount int        `db:"-" json:"dislike_count"`
+	Likes    	 int 		`json:"likes"`
+	Dislikes 	 int 		`json:"dislikes"`
 }
 
 type Comment struct {
