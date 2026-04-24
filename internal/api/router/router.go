@@ -18,9 +18,8 @@ func NewRoutes(db *sql.DB) http.Handler {
 	authHandler := handlers.NewAuthHandler(authService, db)
 
 	mux := http.NewServeMux()
-
-	// Static files
-	fs := http.FileServer(http.Dir("internal/static"))
+	// Serve static files
+    fs := http.FileServer(http.Dir("web/static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))
 
 	// Health check
