@@ -40,9 +40,15 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	content := strings.TrimSpace(r.FormValue("content"))
 	categoryStrs := r.Form["categories"]
 
+<<<<<<< HEAD
 	userID, ok := middleware.GetUserID(r)
 	if !ok || userID == uuid.Nil {
 		h.renderCreatePostError(w, r, "Unable to identify the logged-in user")
+=======
+	userID, err := uuid.FromString(userIDStr)
+	if err != nil {
+		h.renderCreatePostError(w, "Invalid user ID")
+>>>>>>> fc6057d (refactor(repository): update UUID parsing to use FromString method and add likes/dislikes fields to Post model)
 		return
 	}
 
