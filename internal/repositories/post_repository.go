@@ -2,16 +2,23 @@ package repositories
 
 import (
 	"database/sql"
+<<<<<<< HEAD
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 
 	"github.com/gofrs/uuid/v5"
+=======
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+
+	"github.com/google/uuid"
+>>>>>>> 1d1acfb (feat(repository): implemented transactional post creation and multi-table data attachment)
 )
 
 type postRepository struct {
 	db *sql.DB
 }
 
+<<<<<<< HEAD
 func NewPostRepo(db *sql.DB) *postRepository {
 	return &postRepository{db: db}
 }
@@ -467,6 +474,64 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 		var postID string
 		var userID string
 >>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
+=======
+func NewPostRepository(db *sql.DB) PostRepository {
+	return &postRepository{db: db}
+}
+
+func (r *postRepository) CreatePost(post *models.Post) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	// Insert post
+	_, err = tx.Exec(`
+		INSERT INTO posts (id, user_id, title, content)
+		VALUES (?, ?, ?, ?)
+	`, post.ID.String(), post.UserID.String(), post.Title, post.Content)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	// Insert categories
+	for _, cat := range post.Categories {
+		_, err := tx.Exec(`
+			INSERT INTO post_categories (post_id, category_id)
+			VALUES (?, ?)
+		`, post.ID.String(), cat.ID.String())
+
+		if err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
+	rows, err := r.db.Query(`
+		SELECT 
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+		FROM posts p
+		JOIN users u ON u.id = p.user_id
+		ORDER BY p.created_at DESC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []*models.Post
+
+	for rows.Next() {
+		post := &models.Post{}
+		var postID string
+		var userID string
+>>>>>>> 1d1acfb (feat(repository): implemented transactional post creation and multi-table data attachment)
 
 		err := rows.Scan(
 			&postID,
@@ -480,6 +545,7 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 			return nil, err
 		}
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -506,6 +572,20 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 		_ = r.attachCategories(post)
 		_ = r.attachReactions(post)
 >>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
+=======
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(userID)
+
+		err = r.attachCategories(post)
+		if err != nil {
+			return nil, err
+		}
+
+		err = r.attachReactions(post)
+		if err != nil {
+			return nil, err
+		}
+>>>>>>> 1d1acfb (feat(repository): implemented transactional post creation and multi-table data attachment)
 
 		posts = append(posts, post)
 	}
@@ -513,6 +593,7 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 	return posts, nil
 }
 
+<<<<<<< HEAD
 func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post, error) {
 	rows, err := r.db.Query(`
 		SELECT 
@@ -602,3 +683,16 @@ func (r *postRepository) getReactionCounts(postID uuid.UUID) (likes, dislikes in
 =======
 }
 >>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
+=======
+func (r *postRepository) attachReactions(post *models.Post) error {
+	row := r.db.QueryRow(`
+		SELECT 
+			COUNT(CASE WHEN reaction_type = 'like' THEN 1 END),
+			COUNT(CASE WHEN reaction_type = 'dislike' THEN 1 END)
+		FROM post_reactions
+		WHERE post_id = ?
+	`, post.ID.String())
+
+	return row.Scan(&post.LikeCount, &post.DislikeCount)
+}
+>>>>>>> 1d1acfb (feat(repository): implemented transactional post creation and multi-table data attachment)
