@@ -55,7 +55,12 @@ func (r *postRepository) CreatePost(post *models.Post) error {
 
 func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 	post := &models.Post{}
+<<<<<<< HEAD
 	var postID, userID string
+=======
+	var postID string
+	var userID string
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 
 	err := r.db.QueryRow(`
 		SELECT 
@@ -71,25 +76,41 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		&post.Content,
 		&post.CreatedAt,
 	)
+<<<<<<< HEAD
+=======
+
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 	if err != nil {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 	post.ID, err = uuid.FromString(postID)
 =======
 	post.ID, err = uuid.Parse(postID)
 >>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
+=======
+	post.ID, _ = uuid.Parse(postID)
+	post.UserID, _ = uuid.Parse(userID)
+
+    	err = r.attachCategories(post)
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 	if err != nil {
 		return nil, err
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	post.UserID, err = uuid.FromString(userID)
+=======
+    	err = r.attachReactions(post)
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 	if err != nil {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	catRows, err := r.db.Query(`
 		SELECT c.id, c.name
 		FROM categories c
@@ -183,6 +204,8 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		}
 	}
 
+=======
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 	return post, nil
 }
 
@@ -350,6 +373,10 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 		WHERE p.user_id = ?
 		ORDER BY p.created_at DESC
 	`, userID.String())
+<<<<<<< HEAD
+=======
+
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +386,12 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 
 	for rows.Next() {
 		post := &models.Post{}
+<<<<<<< HEAD
 		var postID, uid string
+=======
+		var postID string
+		var uid string
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 
 		err := rows.Scan(
 			&postID,
@@ -373,6 +405,7 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 			return nil, err
 		}
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 		post.ID, err = uuid.FromString(postID)
@@ -391,6 +424,13 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 		post.ID, _ = uuid.Parse(postID)
 		post.UserID, _ = uuid.Parse(uid)
 >>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
+=======
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(uid)
+
+		_ = r.attachCategories(post)
+		_ = r.attachReactions(post)
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 
 		posts = append(posts, post)
 	}
@@ -408,6 +448,10 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 		WHERE pc.category_id = ?
 		ORDER BY p.created_at DESC
 	`, categoryID.String())
+<<<<<<< HEAD
+=======
+
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 	if err != nil {
 		return nil, err
 	}
@@ -417,7 +461,12 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 
 	for rows.Next() {
 		post := &models.Post{}
+<<<<<<< HEAD
 		var postID, userID string
+=======
+		var postID string
+		var userID string
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 
 		err := rows.Scan(
 			&postID,
@@ -431,6 +480,7 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 			return nil, err
 		}
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 		post.ID, err = uuid.FromString(postID)
@@ -449,6 +499,13 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 		post.ID, _ = uuid.Parse(postID)
 		post.UserID, _ = uuid.Parse(userID)
 >>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
+=======
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(userID)
+
+		_ = r.attachCategories(post)
+		_ = r.attachReactions(post)
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 
 		posts = append(posts, post)
 	}
@@ -466,6 +523,10 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 		WHERE pr.user_id = ? AND pr.reaction_type = 'like'
 		ORDER BY p.created_at DESC
 	`, userID.String())
+<<<<<<< HEAD
+=======
+
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 	if err != nil {
 		return nil, err
 	}
@@ -475,7 +536,12 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 
 	for rows.Next() {
 		post := &models.Post{}
+<<<<<<< HEAD
 		var postID, uid string
+=======
+		var postID string
+		var uid string
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 
 		err := rows.Scan(
 			&postID,
@@ -489,6 +555,7 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 			return nil, err
 		}
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 		post.ID, err = uuid.FromString(postID)
@@ -507,11 +574,19 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 		post.ID, _ = uuid.Parse(postID)
 		post.UserID, _ = uuid.Parse(uid)
 >>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
+=======
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(uid)
+
+		_ = r.attachCategories(post)
+		_ = r.attachReactions(post)
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
 
 		posts = append(posts, post)
 	}
 
 	return posts, nil
+<<<<<<< HEAD
 }
 
 func (r *postRepository) getReactionCounts(postID uuid.UUID) (likes, dislikes int, err error) {
@@ -524,3 +599,6 @@ func (r *postRepository) getReactionCounts(postID uuid.UUID) (likes, dislikes in
 	`, postID.String()).Scan(&likes, &dislikes)
 	return
 }
+=======
+}
+>>>>>>> 51abbdd (feat(repository): implemented filtered post retrieval methods to support user and category views)
