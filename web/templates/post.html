@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Post</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="/">Forum</a>
+      <nav class="nav">
+        <a href="/posts">Back to posts</a>
+        <a href="/post/new">Create post</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page shell">
+    <article class="post-card">
+      <div class="meta">
+        <span>By {{if .Post.AuthorName}}{{.Post.AuthorName}}{{else}}Unknown author{{end}}</span>
+        <span>{{.Post.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
+        <span>{{.Post.LikeCount}} likes</span>
+        <span>{{.Post.DislikeCount}} dislikes</span>
+      </div>
+      <h1>{{.Post.Title}}</h1>
+      <p>{{.Post.Content}}</p>
+      {{if .Post.Categories}}
+        <div class="tag-row">
+          {{range .Post.Categories}}
+            <span class="tag">{{.Name}}</span>
+          {{end}}
+        </div>
+      {{end}}
+    </article>
+
+    <section class="panel">
+      <h2>Comments area</h2>
+      <p class="hint">This block is a placeholder for the comments and reactions work that other teammates can add next.</p>
+    </section>
+  </main>
+</body>
+</html>

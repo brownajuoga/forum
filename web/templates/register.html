@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="/">Forum</a>
+      <nav class="nav">
+        <a href="/posts">Posts</a>
+        <a href="/login">Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page shell">
+    <section class="page-head">
+      <h1>Create your account</h1>
+      <p>This is the basic registration page the team can refine later.</p>
+    </section>
+
+    <section class="panel">
+      {{if .Error}}<div class="alert">{{.Error}}</div>{{end}}
+      <form action="/register/submit" method="post">
+        <label>
+          Email
+          <input type="email" name="email" placeholder="you@example.com" required>
+        </label>
+        <label>
+          Username
+          <input type="text" name="username" placeholder="Choose a username" required>
+        </label>
+        <label>
+          Password
+          <input type="password" name="password" placeholder="At least 6 characters" required>
+        </label>
+        <label>
+          Confirm password
+          <input type="password" name="confirm_password" placeholder="Repeat your password" required>
+        </label>
+        <div class="actions">
+          <button type="submit">Register</button>
+          <a class="button" href="/login">Already have an account?</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

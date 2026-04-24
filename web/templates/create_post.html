@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Post</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="/">Forum</a>
+      <nav class="nav">
+        <a href="/posts">Posts</a>
+        <a href="/logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page shell">
+    <section class="page-head">
+      <h1>Create a post</h1>
+      <p>This starter form works with the current handler shape. Teams can later replace the manual user ID and dynamic category loading with session-backed data.</p>
+    </section>
+
+    <section class="panel">
+      {{if .Error}}<div class="alert">{{.Error}}</div>{{end}}
+      <form action="/post/new" method="post">
+        <label>
+          User ID
+          <input type="text" name="user_id" placeholder="Current user's UUID" required>
+        </label>
+        <label>
+          Title
+          <input type="text" name="title" placeholder="What is this post about?" required>
+        </label>
+        <label>
+          Content
+          <textarea name="content" placeholder="Write the main content here..." required></textarea>
+        </label>
+        <label>
+          Categories
+          <span class="hint">Use these sample checkboxes for now. Replace with database-driven categories later.</span>
+        </label>
+        <div class="checkbox-group">
+          <label><input type="checkbox" name="categories" value="00000000-0000-0000-0000-000000000001"> General</label>
+          <label><input type="checkbox" name="categories" value="00000000-0000-0000-0000-000000000002"> Tech</label>
+          <label><input type="checkbox" name="categories" value="00000000-0000-0000-0000-000000000003"> Feedback</label>
+        </div>
+        <div class="actions">
+          <button type="submit">Publish post</button>
+          <a class="button" href="/posts">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
