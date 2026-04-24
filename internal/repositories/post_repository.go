@@ -75,11 +75,16 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	post.ID, err = uuid.FromString(postID)
+=======
+	post.ID, err = uuid.Parse(postID)
+>>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
 	if err != nil {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	post.UserID, err = uuid.FromString(userID)
 	if err != nil {
 		return nil, err
@@ -123,8 +128,59 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		WHERE post_id = ?
 	`, post.ID.String())
 >>>>>>> fc6057d (refactor(repository): update UUID parsing to use FromString method and add likes/dislikes fields to Post model)
+=======
+	post.UserID, err = uuid.Parse(userID)
+>>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
 	if err != nil {
 		return nil, err
+	}
+
+	// -------------------------
+	// Categories (INLINE FIX)
+	// -------------------------
+	catRows, err := r.db.Query(`
+		SELECT c.name
+		FROM categories c
+		JOIN post_categories pc ON pc.category_id = c.id
+		WHERE pc.post_id = ?
+	`, post.ID.String())
+	if err != nil {
+		return nil, err
+	}
+	defer catRows.Close()
+
+	for catRows.Next() {
+		var name string
+		if err := catRows.Scan(&name); err != nil {
+			return nil, err
+		}
+		post.Categories = append(post.Categories, name)
+	}
+
+	// -------------------------
+	// Reactions (INLINE FIX)
+	// -------------------------
+	reactionRows, err := r.db.Query(`
+		SELECT reaction_type
+		FROM post_reactions
+		WHERE post_id = ?
+	`, post.ID.String())
+	if err != nil {
+		return nil, err
+	}
+	defer reactionRows.Close()
+
+	for reactionRows.Next() {
+		var rtype string
+		if err := reactionRows.Scan(&rtype); err != nil {
+			return nil, err
+		}
+
+		if rtype == "like" {
+			post.Likes++
+		} else if rtype == "dislike" {
+			post.Dislikes++
+		}
 	}
 
 	return post, nil
@@ -161,11 +217,16 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 			return nil, err
 		}
 
+<<<<<<< HEAD
 		post.ID, err = uuid.FromString(postID)
+=======
+		post.ID, err = uuid.Parse(postID)
+>>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
 		if err != nil {
 			return nil, err
 		}
 
+<<<<<<< HEAD
 		post.UserID, err = uuid.FromString(userID)
 		if err != nil {
 			return nil, err
@@ -227,8 +288,51 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 
 		// Reactions
 		post.LikeCount, post.DislikeCount, err = r.getReactionCounts(post.ID)
+=======
+		post.UserID, err = uuid.Parse(userID)
+>>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
 		if err != nil {
 			return nil, err
+		}
+
+		// -------------------------
+		// Categories
+		// -------------------------
+		catRows, err := r.db.Query(`
+			SELECT c.name
+			FROM categories c
+			JOIN post_categories pc ON pc.category_id = c.id
+			WHERE pc.post_id = ?
+		`, post.ID.String())
+		if err == nil {
+			for catRows.Next() {
+				var name string
+				catRows.Scan(&name)
+				post.Categories = append(post.Categories, name)
+			}
+			catRows.Close()
+		}
+
+		// -------------------------
+		// Reactions
+		// -------------------------
+		reactionRows, err := r.db.Query(`
+			SELECT reaction_type
+			FROM post_reactions
+			WHERE post_id = ?
+		`, post.ID.String())
+		if err == nil {
+			for reactionRows.Next() {
+				var rtype string
+				reactionRows.Scan(&rtype)
+
+				if rtype == "like" {
+					post.Likes++
+				} else if rtype == "dislike" {
+					post.Dislikes++
+				}
+			}
+			reactionRows.Close()
 		}
 
 		posts = append(posts, post)
@@ -270,6 +374,7 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 		}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 		post.ID, err = uuid.FromString(postID)
 		if err != nil {
 			return nil, err
@@ -282,6 +387,10 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 		post.ID, _ = uuid.FromString(postID)
 		post.UserID, _ = uuid.FromString(uid)
 >>>>>>> fc6057d (refactor(repository): update UUID parsing to use FromString method and add likes/dislikes fields to Post model)
+=======
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(uid)
+>>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
 
 		posts = append(posts, post)
 	}
@@ -323,6 +432,7 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 		}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 		post.ID, err = uuid.FromString(postID)
 		if err != nil {
 			return nil, err
@@ -335,6 +445,10 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 		post.ID, _ = uuid.FromString(postID)
 		post.UserID, _ = uuid.FromString(userID)
 >>>>>>> fc6057d (refactor(repository): update UUID parsing to use FromString method and add likes/dislikes fields to Post model)
+=======
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(userID)
+>>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
 
 		posts = append(posts, post)
 	}
@@ -376,6 +490,7 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 		}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 		post.ID, err = uuid.FromString(postID)
 		if err != nil {
 			return nil, err
@@ -388,6 +503,10 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 		post.ID, _ = uuid.FromString(postID)
 		post.UserID, _ = uuid.FromString(uid)
 >>>>>>> fc6057d (refactor(repository): update UUID parsing to use FromString method and add likes/dislikes fields to Post model)
+=======
+		post.ID, _ = uuid.Parse(postID)
+		post.UserID, _ = uuid.Parse(uid)
+>>>>>>> fc3042b (refactor(repository): improve error handling and streamline post retrieval logic)
 
 		posts = append(posts, post)
 	}
