@@ -4,7 +4,7 @@ import (
     "log"
     "net/http"
     
-    "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/handlers"
+    "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/Handlers"
     "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/router"
     "learn.zone01kisumu.ke/git/aabrown/forum/internal/database"
     "learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
