@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+<<<<<<< HEAD
 	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
@@ -9,6 +10,11 @@ import (
 =======
 	"github.com/gofrs/uuid/v5"
 >>>>>>> 7eab44f (chore(repository): update UUID package from google/uuid to gofrs/uuid)
+=======
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
+	"github.com/google/uuid"
+>>>>>>> deb3851 (feat(repository): implement PostService with CRUD operations for posts)
 )
 
 type PostService struct {
