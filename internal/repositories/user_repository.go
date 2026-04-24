@@ -1,30 +1,30 @@
 package repositories
 
 import (
-
 	"database/sql"
-	db "learn.zone01kisumu.ke/git/aabrown/forum/internal/database"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 
-
-	"github.com/gofrs/uuid"
+	"github.com/gofrs/uuid/v5"
 )
 
 // Concrete implementation
-type reactionRepository struct{}
+type reactionRepository struct {
+	db *sql.DB
+}
 
 // Constructor
-func NewReactionRepository() ReactionRepository {
-	return &reactionRepository{}
+func NewReactionRepository(db *sql.DB) ReactionRepository {
+	return &reactionRepository{db: db}
 }
-//==============
-//post reactions
-//==============
+
+// ==============
+// post reactions
+// ==============
 // MakePostReaction inserts or updates a user's reaction to a post
 func (r *reactionRepository) MakePostReaction(reaction *models.PostReaction) error {
 	var existing string
 
-	err := db.DB.QueryRow(
+	err := r.db.QueryRow(
 		"SELECT reaction_type FROM post_reactions WHERE user_id = ? AND post_id = ?",
 		reaction.UserID.String(),
 		reaction.PostID.String(),
@@ -32,7 +32,7 @@ func (r *reactionRepository) MakePostReaction(reaction *models.PostReaction) err
 
 	// No existing reaction → INSERT
 	if err == sql.ErrNoRows {
-		_, err := db.DB.Exec(
+		_, err := r.db.Exec(
 			"INSERT INTO post_reactions (user_id, post_id, reaction_type) VALUES (?, ?, ?)",
 			reaction.UserID.String(),
 			reaction.PostID.String(),
@@ -47,7 +47,7 @@ func (r *reactionRepository) MakePostReaction(reaction *models.PostReaction) err
 
 	// Same reaction → UNDO (DELETE)
 	if existing == string(reaction.ReactionType) {
-		_, err := db.DB.Exec(
+		_, err := r.db.Exec(
 			"DELETE FROM post_reactions WHERE user_id = ? AND post_id = ?",
 			reaction.UserID.String(),
 			reaction.PostID.String(),
@@ -56,7 +56,7 @@ func (r *reactionRepository) MakePostReaction(reaction *models.PostReaction) err
 	}
 
 	// Different reaction → UPDATE
-	_, err = db.DB.Exec(
+	_, err = r.db.Exec(
 		"UPDATE post_reactions SET reaction_type = ? WHERE user_id = ? AND post_id = ?",
 		reaction.ReactionType,
 		reaction.UserID.String(),
@@ -76,13 +76,13 @@ func (r *reactionRepository) GetPostReactionCounts(postID uuid.UUID) (likes, dis
 		WHERE post_id = ?
 	`
 
-	err = db.DB.QueryRow(query, postID.String()).Scan(&likes, &dislikes)
+	err = r.db.QueryRow(query, postID.String()).Scan(&likes, &dislikes)
 	return
 }
 
-//Delete post reaction from database
+// Delete post reaction from database
 func (r *reactionRepository) RemovePostReaction(userID, postID uuid.UUID) error {
-	_, err := db.DB.Exec(
+	_, err := r.db.Exec(
 		"DELETE FROM post_reactions WHERE user_id = ? AND post_id = ?",
 		userID.String(),
 		postID.String(),
@@ -90,11 +90,10 @@ func (r *reactionRepository) RemovePostReaction(userID, postID uuid.UUID) error 
 	return err
 }
 
-
 func (r *reactionRepository) GetPostReaction(userID, postID uuid.UUID) (models.ReactionType, error) {
 	var reaction string
 
-	err := db.DB.QueryRow(
+	err := r.db.QueryRow(
 		"SELECT reaction_type FROM post_reactions WHERE user_id = ? AND post_id = ?",
 		userID.String(),
 		postID.String(),
@@ -110,9 +109,9 @@ func (r *reactionRepository) GetPostReaction(userID, postID uuid.UUID) (models.R
 	return models.ReactionType(reaction), nil
 }
 
-//===================
-//comment reactions
-//===================
+// ===================
+// comment reactions
+// ===================
 // MakeCommentReaction inserts or updates a user's reaction to a comment.
 func (r *reactionRepository) MakeCommentReaction(reaction *models.CommentReaction) error {
 	query := `
@@ -122,7 +121,7 @@ func (r *reactionRepository) MakeCommentReaction(reaction *models.CommentReactio
 		DO UPDATE SET reaction_type = excluded.reaction_type
 	`
 
-	_, err := db.DB.Exec(
+	_, err := r.db.Exec(
 		query,
 		reaction.UserID.String(),
 		reaction.CommentID.String(),
@@ -132,11 +131,10 @@ func (r *reactionRepository) MakeCommentReaction(reaction *models.CommentReactio
 	return err
 }
 
-
 func (r *reactionRepository) GetCommentReaction(userID, commentID uuid.UUID) (models.ReactionType, error) {
 	var reaction string
 
-	err := db.DB.QueryRow(
+	err := r.db.QueryRow(
 		"SELECT reaction_type FROM comment_reactions WHERE user_id = ? AND comment_id = ?",
 		userID.String(),
 		commentID.String(),
@@ -152,7 +150,6 @@ func (r *reactionRepository) GetCommentReaction(userID, commentID uuid.UUID) (mo
 	return models.ReactionType(reaction), nil
 }
 
-
 // GetCommentReactionCounts returns total likes and dislikes for a comment.
 func (r *reactionRepository) GetCommentReactionCounts(commentID uuid.UUID) (likes, dislikes int, err error) {
 	query := `
@@ -163,17 +160,16 @@ func (r *reactionRepository) GetCommentReactionCounts(commentID uuid.UUID) (like
 		WHERE comment_id = ?
 	`
 
-	err = db.DB.QueryRow(query, commentID.String()).Scan(&likes, &dislikes)
+	err = r.db.QueryRow(query, commentID.String()).Scan(&likes, &dislikes)
 	return
 }
 
 // removes a comments reaction
 func (r *reactionRepository) RemoveCommentReaction(userID, commentID uuid.UUID) error {
-	_, err := db.DB.Exec(
+	_, err := r.db.Exec(
 		"DELETE FROM comment_reactions WHERE user_id = ? AND comment_id = ?",
 		userID.String(),
 		commentID.String(),
 	)
 	return err
 }
-
