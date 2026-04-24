@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/auth"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 )
 
 func NewRoutes(db *sql.DB) http.Handler {

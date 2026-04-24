@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 )
@@ -22,7 +22,7 @@ func Create(db *sql.DB, w http.ResponseWriter, user_id uuid.UUID) error {
 	var new_session models.Session
 
 	new_session = models.Session{
-		ID:        uuid.New(),
+		ID:        uuid.Must(uuid.NewV4()),
 		UserID:    user_id,
 		ExpiresAt: expires_at,
 	}

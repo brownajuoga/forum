@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 	_ "github.com/mattn/go-sqlite3"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils/test_utils"
@@ -33,7 +33,7 @@ func TestCreateUser_DuplicateEmail(t *testing.T) {
 	_ = repo.CreateUser(user)
 
 	duplicate := testutils.NewTestUser()
-	duplicate.ID = uuid.New()
+	duplicate.ID = uuid.Must(uuid.NewV4())
 	duplicate.UserName = "differentuser"
 
 	err := repo.CreateUser(duplicate)
@@ -100,7 +100,7 @@ func TestGetUserByID_NotFound(t *testing.T) {
 
 	repo := repositories.NewUserRepo(db)
 
-	_, err := repo.GetUserByID(uuid.New())
+	_, err := repo.GetUserByID(uuid.Must(uuid.NewV4()))
 	if err == nil {
 		t.Fatal("expected error for missing user, got nil")
 	}

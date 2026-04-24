@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/gofrs/uuid/v5"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -40,7 +40,7 @@ func SetupTestDB(t *testing.T) *sql.DB {
 
 func NewTestUser() *models.User {
 	return &models.User{
-		ID:        uuid.New(),
+		ID:        uuid.Must(uuid.NewV4()),
 		Email:     "test@example.com",
 		UserName:  "testuser",
 		Role:      "user",
@@ -50,13 +50,10 @@ func NewTestUser() *models.User {
 }
 
 // sessions
-func NewTestSession() *models.User {
-	return &models.User{
-		ID:        uuid.New(),
-		Email:     "test@example.com",
-		UserName:  "testuser",
-		Role:      "user",
-		PassHash:  "hashed_password",
-		CreatedAt: time.Now(),
+func NewTestSession(user_id uuid.UUID) *models.Session {
+	return &models.Session{
+		ID:        uuid.Must(uuid.NewV4()),
+		UserID:   user_id,
+		ExpiresAt: time.Now().Add(24 * time.Hour),
 	}
 }
