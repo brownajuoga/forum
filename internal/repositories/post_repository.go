@@ -8,133 +8,143 @@ type PostRepository struct {
 }
 
 func (r *PostRepository) CreatePost(post *models.Post) error {
-    query := `
-        INSERT INTO posts (user_id, title, content, category_id, created_at)
-        VALUES (?, ?, ?, ?, ?)
-    `
-	result, err := r.DB.Exec(query,
-        post.UserID,
+    post.ID = uuid.New()
+    post.CreatedAt = time.Now()
+
+    tx, err := r.DB.Begin()
+    if err != nil {
+        return err
+    }
+    defer tx.Rollback()
+
+    _, err = tx.Exec(`
+        INSERT INTO posts (id, user_id, title, content, created_at)
+        VALUES (?, ?, ?, ?, ?)`,
+        post.ID.String(),
+        post.UserID.String(),
         post.Title,
         post.Content,
-        post.CategoryID,
         post.CreatedAt,
     )
     if err != nil {
         return err
     }
 
-	id, err := result.LastInsertId()
-    if err != nil {
-        return err
+    for _, category := range post.Categories {
+        _, err = tx.Exec(`
+            INSERT INTO post_categories (post_id, category_id)
+            VALUES (?, ?)`,
+            post.ID.String(),
+            category.ID.String(),
+        )
+        if err != nil {
+            return err
+        }
     }
-    post.ID = int(id)
-    return nil
+
+    return tx.Commit()
 }
 
-func (r *PostRepository) GetPostByID(id int) (*models.Post, error) {
-    query := `
-        SELECT id, user_id, title, content, category_id, created_at
-        FROM posts
-        WHERE id = ?
-    `
-
-    row := r.DB.QueryRow(query, id)
-
+func (r *PostRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
     post := &models.Post{}
+    var postID, userID string
 
-    err := row.Scan(
-        &post.ID,
-        &post.UserID,
+    err := r.DB.QueryRow(`
+        SELECT p.id, p.user_id, u.username, p.title, p.content, p.created_at
+        FROM posts p
+        JOIN users u ON p.user_id = u.id
+        WHERE p.id = ?`,
+        id.String(),
+    ).Scan(
+        &postID,
+        &userID,
+        &post.AuthorName,
         &post.Title,
         &post.Content,
-        &post.CategoryID,
         &post.CreatedAt,
     )
     if err != nil {
         if err == sql.ErrNoRows {
-            return nil, fmt.Errorf("post with id %d not found", id)
+            return nil, fmt.Errorf("post with id %s not found", id)
         }
+        return nil, err
+    }
+
+    post.ID, _ = uuid.Parse(postID)
+    post.UserID, _ = uuid.Parse(userID)
+
+    rows, err := r.DB.Query(`
+        SELECT c.id, c.name
+        FROM categories c
+        JOIN post_categories pc ON c.id = pc.category_id
+        WHERE pc.post_id = ?`,
+        id.String(),
+    )
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    for rows.Next() {
+        var cat models.Category
+        var catID string
+        if err := rows.Scan(&catID, &cat.Name); err != nil {
+            return nil, err
+        }
+        cat.ID, _ = uuid.Parse(catID)
+        post.Categories = append(post.Categories, cat)
+    }
+    if err := rows.Err(); err != nil {
+        return nil, err
+    }
+
+    err = r.DB.QueryRow(`
+        SELECT
+            COUNT(CASE WHEN reaction_type = 'like' THEN 1 END),
+            COUNT(CASE WHEN reaction_type = 'dislike' THEN 1 END)
+        FROM post_reactions
+        WHERE post_id = ?`,
+        id.String(),
+    ).Scan(&post.LikeCount, &post.DislikeCount)
+    if err != nil {
         return nil, err
     }
 
     return post, nil
 }
 
-func (r *PostRepository) GetAllPosts() ([]*models.Post, error) {
-    query := `
-        SELECT id, user_id, title, content, category_id, created_at
-        FROM posts
-        ORDER BY created_at DESC
-    `
-
-    rows, err := r.DB.Query(query)
-    if err != nil {
-        return nil, err
-    }
-    defer rows.Close()
-
-    posts := []*models.Post{}
-
-    for rows.Next() {
-        post := &models.Post{}
-
-        err := rows.Scan(
-            &post.ID,
-            &post.UserID,
-            &post.Title,
-            &post.Content,
-            &post.CategoryID,
-            &post.CreatedAt,
-        )
-        if err != nil {
-            return nil, err
-        }
-
-        posts = append(posts, post)
-    }
-
-    if err := rows.Err(); err != nil {
-        return nil, err
-    }
-
-    return posts, nil
-}
-
-func (r *PostRepository) UpdatePost(post *models.Post) error {
-    query := `
-        UPDATE posts
-        SET title = ?,
-            content = ?,
-            category_id = ?
-        WHERE id = ?
-    `
-
-    result, err := r.DB.Exec(query,
-        post.Title,
-        post.Content,
-        post.CategoryID,
-        post.ID,
+func (r *PostRepository) enrichPost(post *models.Post) error {
+    rows, err := r.DB.Query(`
+        SELECT c.id, c.name
+        FROM categories c
+        JOIN post_categories pc ON c.id = pc.category_id
+        WHERE pc.post_id = ?`,
+        post.ID.String(),
     )
     if err != nil {
         return err
     }
+    defer rows.Close()
 
-    rowsAffected, err := result.RowsAffected()
-    if err != nil {
+    for rows.Next() {
+        var cat models.Category
+        var catID string
+        if err := rows.Scan(&catID, &cat.Name); err != nil {
+            return err
+        }
+        cat.ID, _ = uuid.Parse(catID)
+        post.Categories = append(post.Categories, cat)
+    }
+    if err := rows.Err(); err != nil {
         return err
     }
 
-    if rowsAffected == 0 {
-        return fmt.Errorf("post with id %d not found", post.ID)
-    }
-
-    return nil
-}
-
-func (s *PostService) DeletePost(id int) error {
-    if id <= 0 {
-        return fmt.Errorf("invalid post id")
-    }
-
-    return s.repo.DeletePost(id)
+    return r.DB.QueryRow(`
+        SELECT
+            COUNT(CASE WHEN reaction_type = 'like' THEN 1 END),
+            COUNT(CASE WHEN reaction_type = 'dislike' THEN 1 END)
+        FROM post_reactions
+        WHERE post_id = ?`,
+        post.ID.String(),
+    ).Scan(&post.LikeCount, &post.DislikeCount)
 }
