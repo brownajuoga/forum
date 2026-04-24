@@ -1,7 +1,7 @@
 package repositories_test
 
 import (
-	"database/sql"
+	// "database/sql"
 	"testing"
 
 	"github.com/gofrs/uuid/v5"
@@ -17,7 +17,7 @@ func TestCreatePost(t *testing.T) {
 	repo := repositories.NewPostRepo(db)
 	post := testutils.NewTestPost()
 
-	err := repo.CreatePost(post)
+	err := repo.CreatePost(&post)
 	if err != nil {
 		t.Fatalf("expected no error, got: %v", err)
 	}
@@ -29,7 +29,7 @@ func TestGetPostByID(t *testing.T) {
 
 	repo := repositories.NewPostRepo(db)
 	post := testutils.NewTestPost()
-	_ = repo.CreatePost(post)
+	_ = repo.CreatePost(&post)
 
 	found, err := repo.GetPostByID(post.ID)
 	if err != nil {
@@ -55,8 +55,8 @@ func TestListAllPosts(t *testing.T) {
 	post2 := testutils.NewTestPost()
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
-	_ = repo.CreatePost(post1)
-	_ = repo.CreatePost(post2)
+	_ = repo.CreatePost(&post1)
+	_ = repo.CreatePost(&post2)
 
 	posts, err := repo.ListAllPosts()
 	if err != nil {
@@ -77,8 +77,8 @@ func TestListPostsByUser(t *testing.T) {
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.UserID = post1.UserID
 	post2.Title = "Second Post"
-	_ = repo.CreatePost(post1)
-	_ = repo.CreatePost(post2)
+	_ = repo.CreatePost(&post1)
+	_ = repo.CreatePost(&post2)
 
 	posts, err := repo.ListPostsByUser(post1.UserID)
 	if err != nil {
@@ -98,8 +98,8 @@ func TestListPostsByCategory(t *testing.T) {
 	post2 := testutils.NewTestPost()
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
-	_ = repo.CreatePost(post1)
-	_ = repo.CreatePost(post2)
+	_ = repo.CreatePost(&post1)
+	_ = repo.CreatePost(&post2)
 
 	// Associate post1 with a category
 	categoryID := uuid.Must(uuid.NewV4())
@@ -131,8 +131,8 @@ func TestListPostsLikedByUser(t *testing.T) {
 	post2 := testutils.NewTestPost()
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
-	_ = repo.CreatePost(post1)
-	_ = repo.CreatePost(post2)
+	_ = repo.CreatePost(&post1)
+	_ = repo.CreatePost(&post2)
 
 	// User likes post1
 	_, err := db.Exec(`

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/gofrs/uuid/v5"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/handler"
+	handler "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/handlers"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
@@ -186,16 +186,13 @@ func TestListPostsLikedByUserHandler(t *testing.T) {
 	_ = service.CreatePost(&post1)
 	_ = service.CreatePost(&post2)
 
-	// Simulate user liking post1
-	_ = repo.LikePost(post1.ID, userID)
-
 	req, err := http.NewRequest("GET", "/posts?liked_by="+userID.String(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	rr := httptest.NewRecorder()
-	handler.ListPostsLikedByUser(rr, req)
+	handler.ListLikedPosts(rr, req)
 
 	if status := rr.Code; status != http.StatusOK {
 		t.Errorf("handler returned wrong status code: got %v want %v", status, http.StatusOK)

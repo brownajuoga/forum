@@ -18,7 +18,7 @@ func TestCreatePost(t *testing.T) {
 	service := services.NewPostService(repo)
 
 	post := testutils.NewTestPost()
-	err := service.CreatePost(post)
+	err := service.CreatePost(&post)
 	if err != nil {
 		t.Fatalf("expected no error, got: %v", err)
 	}
@@ -32,7 +32,7 @@ func TestGetPostByID(t *testing.T) {
 	service := services.NewPostService(repo)
 
 	post := testutils.NewTestPost()
-	_ = service.CreatePost(post)
+	_ = service.CreatePost(&post)
 
 	found, err := service.GetPostByID(post.ID)
 	if err != nil {
@@ -61,8 +61,8 @@ func TestListAllPosts(t *testing.T) {
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
 
-	_ = service.CreatePost(post1)
-	_ = service.CreatePost(post2)
+	_ = service.CreatePost(&post1)
+	_ = service.CreatePost(&post2)
 
 	posts, err := service.ListAllPosts()
 	if err != nil {
@@ -88,8 +88,8 @@ func TestListPostsByCategory(t *testing.T) {
 	post2.Title = "Second Post"
 	post2.Categories = []models.Category{{ID: categoryID}}
 
-	_ = service.CreatePost(post1)
-	_ = service.CreatePost(post2)
+	_ = service.CreatePost(&post1)
+	_ = service.CreatePost(&post2)
 
 	posts, err := service.ListPostsByCategory(categoryID)
 	if err != nil {
@@ -115,8 +115,8 @@ func TestListPostsByUser(t *testing.T) {
 	post2.Title = "Second Post"
 	post2.UserID = userID
 
-	_ = service.CreatePost(post1)
-	_ = service.CreatePost(post2)
+	_ = service.CreatePost(&post1)
+	_ = service.CreatePost(&post2)
 
 	posts, err := service.ListPostsByUser(userID)
 	if err != nil {
@@ -141,12 +141,12 @@ func TestListPostsLikedByUser(t *testing.T) {
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
 
-	_ = service.CreatePost(post1)
-	_ = service.CreatePost(post2)
+	_ = service.CreatePost(&post1)
+	_ = service.CreatePost(&post2)
 
 	// Simulate user liking post1
-	err := repo.db.QueryRow(`
-		INSERT INTO post_likes (post_id, user_id) VALUES (?, ?)
+	err := repo.DB().QueryRow(`
+    INSERT INTO post_likes (post_id, user_id) VALUES (?, ?)
 	`, post1.ID.String(), userID.String()).Err()
 	if err != nil {
 		t.Fatalf("failed to like post: %v", err)

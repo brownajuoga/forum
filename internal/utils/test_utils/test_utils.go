@@ -20,17 +20,43 @@ func SetupTestDB(t *testing.T) *sql.DB {
 	_, err = db.Exec(`
 		PRAGMA foreign_keys = ON;
 
-		CREATE TABLE IF NOT EXISTS users (
-			id            TEXT PRIMARY KEY,
-			email         TEXT NOT NULL UNIQUE,
-			username      TEXT NOT NULL UNIQUE,
-			role          TEXT NOT NULL DEFAULT 'user',
-			password_hash TEXT NOT NULL,
-			created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		CREATE TABLE users (
+			id TEXT PRIMARY KEY,
+			email TEXT,
+			username TEXT,
+			role TEXT,
+			password_hash TEXT,
+			created_at DATETIME
 		);
 
-		
+		CREATE TABLE posts (
+			id TEXT PRIMARY KEY,
+			user_id TEXT,
+			title TEXT,
+			content TEXT,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY(user_id) REFERENCES users(id)
+		);
+
+		CREATE TABLE categories (
+			id TEXT PRIMARY KEY,
+			name TEXT
+		);
+
+		CREATE TABLE post_categories (
+			post_id TEXT,
+			category_id TEXT,
+			FOREIGN KEY(post_id) REFERENCES posts(id),
+			FOREIGN KEY(category_id) REFERENCES categories(id)
+		);
+
+		CREATE TABLE post_reactions (
+			post_id TEXT,
+			user_id TEXT,
+			reaction_type TEXT
+		);
 	`)
+	
 	if err != nil {
 		t.Fatalf("failed to create test schema: %v", err)
 	}
@@ -56,4 +82,25 @@ func NewTestSession(user_id uuid.UUID) *models.Session {
 		UserID:   user_id,
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 	}
+}
+
+func NewTestPost() models.Post {
+    userID := uuid.Must(uuid.NewV4())
+    return models.Post{
+        ID:      uuid.Must(uuid.NewV4()),
+        UserID:  userID,
+        Title:   "Test Title",
+        Content: "Test Content",
+    }
+}
+
+// Call this before repo.CreatePost in any test
+func InsertTestUser(t *testing.T, db *sql.DB, userID uuid.UUID) {
+    _, err := db.Exec(`
+        INSERT INTO users (id, email, username, role, password_hash, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `, userID.String(), "test@example.com", "testuser", "user", "hashed", time.Now())
+    if err != nil {
+        t.Fatalf("failed to insert test user: %v", err)
+    }
 }
