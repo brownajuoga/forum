@@ -1,96 +1,94 @@
 package handlers
 
 import (
-	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/gofrs/uuid/v5"
-
-	auth "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
+	authmiddleware "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 )
 
-// ReactionHandler handles HTTP requests for reactions.
 type ReactionHandler struct {
-	ReactionService *services.ReactionService
+	service *services.ReactionService
 }
 
-// NewReactionHandler creates a new ReactionHandler with the given ReactionService.
-func NewReactionHandler(reactionService *services.ReactionService) *ReactionHandler {
-	return &ReactionHandler{ReactionService: reactionService}
+func NewReactionHandler(service *services.ReactionService) *ReactionHandler {
+	return &ReactionHandler{service: service}
 }
 
-// SetPostReaction handles toggling a reaction on a post.
-// Expected JSON body: { "userID": "uuid", "postID": "uuid", "reaction_type": "like"|"dislike" }
 func (h *ReactionHandler) SetPostReaction(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	userID, ok := auth.GetUserID(r)
-	if !ok || userID == uuid.Nil {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid form", http.StatusBadRequest)
 		return
 	}
 
-	var req struct {
-		PostID       string              `json:"postID"`
-		ReactionType models.ReactionType `json:"reaction_type"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	postID, err := uuid.FromString(req.PostID)
+	postID, err := uuid.FromString(strings.TrimSpace(r.FormValue("post_id")))
 	if err != nil {
-		http.Error(w, "invalid post ID", http.StatusBadRequest)
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
 		return
 	}
 
-	if err := h.ReactionService.SetPostReaction(userID, postID, req.ReactionType); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	userID, ok := authmiddleware.GetUserID(r)
+	if !ok || userID == uuid.Nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
+	reaction := models.ReactionType(strings.TrimSpace(r.FormValue("reaction_type")))
+	if reaction != models.Like && reaction != models.Dislike {
+		http.Error(w, "Invalid reaction", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.service.SetPostReaction(userID, postID, reaction); err != nil {
+		http.Error(w, "Failed to save reaction", http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/post?id="+postID.String(), http.StatusSeeOther)
 }
 
-// SetCommentReaction handles toggling a reaction on a comment.
-// Expected JSON body: { "userID": "uuid", "commentID": "uuid", "reaction_type": "like"|"dislike" }
 func (h *ReactionHandler) SetCommentReaction(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	userID, ok := auth.GetUserID(r)
-	if !ok || userID == uuid.Nil {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid form", http.StatusBadRequest)
 		return
 	}
 
-	var req struct {
-		CommentID    string              `json:"commentID"`
-		ReactionType models.ReactionType `json:"reaction_type"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	commentID, err := uuid.FromString(req.CommentID)
+	commentID, err := uuid.FromString(strings.TrimSpace(r.FormValue("comment_id")))
 	if err != nil {
-		http.Error(w, "invalid comment ID", http.StatusBadRequest)
+		http.Error(w, "Invalid comment ID", http.StatusBadRequest)
 		return
 	}
 
-	if err := h.ReactionService.SetCommentReaction(userID, commentID, req.ReactionType); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	postID := strings.TrimSpace(r.FormValue("post_id"))
+	userID, ok := authmiddleware.GetUserID(r)
+	if !ok || userID == uuid.Nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
+	reaction := models.ReactionType(strings.TrimSpace(r.FormValue("reaction_type")))
+	if reaction != models.Like && reaction != models.Dislike {
+		http.Error(w, "Invalid reaction", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.service.SetCommentReaction(userID, commentID, reaction); err != nil {
+		http.Error(w, "Failed to save reaction", http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/post?id="+postID, http.StatusSeeOther)
 }

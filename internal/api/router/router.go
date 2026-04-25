@@ -19,15 +19,13 @@ func NewRoutes(db *sql.DB) http.Handler {
 	commentRepo := repositories.NewCommentRepository(db)
 	categoryRepo := repositories.NewCategoryRepository(db)
 	reactionRepo := repositories.NewReactionRepository(db)
-
 	authService := services.NewAuthService(userRepo, sessionRepo)
 	postService := services.NewPostService(postRepo)
 	commentService := services.NewCommentService(commentRepo)
 	reactionService := services.NewReactionService(reactionRepo)
-
 	authHandler := handlers.NewAuthHandler(authService, db)
-	postHandler := handlers.NewPostHandler(db, postService, commentService)
-	commentHandler := handlers.NewCommentHandler(commentService, db)
+	postHandler := handlers.NewPostHandler(db, postService, commentService, reactionService)
+	commentHandler := handlers.NewCommentHandler(commentService)
 	reactionHandler := handlers.NewReactionHandler(reactionService)
 
 	mux := http.NewServeMux()

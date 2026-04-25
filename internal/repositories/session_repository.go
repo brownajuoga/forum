@@ -8,11 +8,11 @@ import (
 )
 
 type SessionRepo struct {
-    db *sql.DB
+	db *sql.DB
 }
 
 func NewSessionRepo(db *sql.DB) *SessionRepo {
-    return &SessionRepo{db: db}
+	return &SessionRepo{db: db}
 }
 
 func (sr *SessionRepo) CreateSession(session *models.Session) error {
@@ -36,8 +36,8 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 		FROM sessions
 		WHERE id = ?
 	`, id.String()).Scan(
-		&session_id,
-		&user_id,
+		&session.ID,
+		&session.UserID,
 		&session.ExpiresAt,
 		&session.CreatedAt,
 	)
