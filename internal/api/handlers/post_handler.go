@@ -1,21 +1,25 @@
 package handlers
 
 import (
+	"database/sql"
 	"html/template"
 	"net/http"
 	"strings"
 
 	"github.com/gofrs/uuid/v5"
+	authmiddleware "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 )
 
 type PostHandler struct {
-	service *services.PostService
+	db             *sql.DB
+	service        *services.PostService
+	commentService *services.CommentService
 }
 
-func NewPostHandler(service *services.PostService) *PostHandler {
-	return &PostHandler{service: service}
+func NewPostHandler(db *sql.DB, service *services.PostService, commentService *services.CommentService) *PostHandler {
+	return &PostHandler{db: db, service: service, commentService: commentService}
 }
 
 func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
@@ -29,14 +33,13 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userIDStr := strings.TrimSpace(r.FormValue("user_id"))
 	title := strings.TrimSpace(r.FormValue("title"))
 	content := strings.TrimSpace(r.FormValue("content"))
 	categoryStrs := r.Form["categories"]
 
-	userID, err := uuid.FromString(userIDStr)
-	if err != nil {
-		h.renderCreatePostError(w, "Invalid user ID")
+	userID, ok := authmiddleware.GetUserID(r)
+	if !ok || userID == uuid.Nil {
+		h.renderCreatePostError(w, r, "Unable to identify the logged-in user")
 		return
 	}
 
@@ -50,14 +53,14 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	for _, cat := range categoryStrs {
 		catID, err := uuid.FromString(cat)
 		if err != nil {
-			h.renderCreatePostError(w, "Invalid category ID: "+cat)
+			h.renderCreatePostError(w, r, "Invalid category ID: "+cat)
 			return
 		}
 		post.Categories = append(post.Categories, models.Category{ID: catID})
 	}
 
 	if err := h.service.CreatePost(post); err != nil {
-		h.renderCreatePostError(w, err.Error())
+		h.renderCreatePostError(w, r, err.Error())
 		return
 	}
 
@@ -84,9 +87,17 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl.Execute(w, map[string]interface{}{
-		"Post": post,
-	})
+	comments, err := h.commentService.GetCommentsForPost(id)
+	if err != nil {
+		http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+		"Post":         post,
+		"Comments":     comments,
+		"CommentCount": len(comments),
+	}))
 }
 
 func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
@@ -102,9 +113,9 @@ func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl.Execute(w, map[string]interface{}{
+	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
-	})
+	}))
 }
 
 func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
@@ -127,9 +138,9 @@ func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl.Execute(w, map[string]interface{}{
+	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
-	})
+	}))
 }
 
 func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request) {
@@ -152,9 +163,9 @@ func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	tmpl.Execute(w, map[string]interface{}{
+	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
-	})
+	}))
 }
 
 func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
@@ -177,15 +188,18 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl.Execute(w, map[string]interface{}{
+	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
-	})
+	}))
 }
 
 // Helper: render create post page with an error
-func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, errorMsg string) {
+func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Request, errorMsg string) {
 	tmpl, _ := template.ParseFiles("web/templates/create_post.html")
-	tmpl.Execute(w, map[string]interface{}{
-		"Error": errorMsg,
-	})
+	currentUserID, hasCurrentUser := authmiddleware.GetUserID(r)
+	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+		"Error":          errorMsg,
+		"CurrentUserID":  currentUserID,
+		"HasCurrentUser": hasCurrentUser,
+	}))
 }

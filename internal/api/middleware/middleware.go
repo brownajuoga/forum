@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 
+	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/auth"
 )
 
@@ -28,8 +29,20 @@ func RequireAuth(db *sql.DB) func(http.Handler) http.Handler {
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), UserIDKey, user_id)
+			parsedUserID, err := uuid.FromString(user_id)
+			if err != nil {
+				auth.ClearCookie(w)
+				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), UserIDKey, parsedUserID)
 			h.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+func GetUserID(r *http.Request) (uuid.UUID, bool) {
+	userID, ok := r.Context().Value(UserIDKey).(uuid.UUID)
+	return userID, ok
 }

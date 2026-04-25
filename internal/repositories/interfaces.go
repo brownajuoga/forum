@@ -42,4 +42,7 @@ type ReactionRepository interface {
 	MakeCommentReaction(reaction *models.CommentReaction) error
 	GetPostReactionCounts(postID uuid.UUID) (likes, dislikes int, err error)
 	GetCommentReactionCounts(commentID uuid.UUID) (likes, dislikes int, err error)
+	RemovePostReaction(userID, postID uuid.UUID) error
+	GetCommentReaction(userID, commentID uuid.UUID) (models.ReactionType, error)
+	RemoveCommentReaction(userID, commentID uuid.UUID) error
 }
