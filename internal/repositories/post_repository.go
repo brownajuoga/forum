@@ -123,9 +123,9 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		}
 
 		if rtype == "like" {
-			post.Likes++
+			post.LikeCount++
 		} else if rtype == "dislike" {
-			post.Dislikes++
+			post.DislikeCount++
 		}
 	}
 
@@ -203,9 +203,9 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 				reactionRows.Scan(&rtype)
 
 				if rtype == "like" {
-					post.Likes++
+					post.LikeCount++
 				} else if rtype == "dislike" {
-					post.Dislikes++
+					post.DislikeCount++
 				}
 			}
 			reactionRows.Close()
