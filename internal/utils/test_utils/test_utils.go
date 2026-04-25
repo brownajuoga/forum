@@ -29,7 +29,13 @@ func SetupTestDB(t *testing.T) *sql.DB {
 			created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
 
-		
+		CREATE TABLE IF NOT EXISTS sessions (
+			id         TEXT PRIMARY KEY UNIQUE,
+			user_id    TEXT NOT NULL UNIQUE,
+			expires_at DATETIME NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (user_id) REFERENCES users(id)
+		);		
 	`)
 	if err != nil {
 		t.Fatalf("failed to create test schema: %v", err)

@@ -29,14 +29,15 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 	var session_id, user_id string
 
 	err := sr.db.QueryRow(`
-		SELECT 	id,
+		SELECT id,
 				user_id,
 				expires_at,
 				created_at
+		FROM sessions
 		WHERE id = ?
-	`, id).Scan(
-		&session.ID,
-		&session.UserID,
+	`, id.String()).Scan(
+		&session_id,
+		&user_id,
 		&session.ExpiresAt,
 		&session.CreatedAt,
 	)
