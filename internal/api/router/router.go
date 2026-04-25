@@ -18,12 +18,15 @@ func NewRoutes(db *sql.DB) http.Handler {
 	postRepo := repositories.NewPostRepo(db)
 	commentRepo := repositories.NewCommentRepository(db)
 	categoryRepo := repositories.NewCategoryRepository(db)
+	reactionRepo := repositories.NewReactionRepository(db)
 	authService := services.NewAuthService(userRepo, sessionRepo)
 	postService := services.NewPostService(postRepo)
 	commentService := services.NewCommentService(commentRepo)
+	reactionService := services.NewReactionService(reactionRepo)
 	authHandler := handlers.NewAuthHandler(authService, db)
-	postHandler := handlers.NewPostHandler(db, postService, commentService)
-	commentHandler := handlers.NewCommentHandler(commentService, db)
+	postHandler := handlers.NewPostHandler(db, postService, commentService, reactionService)
+	commentHandler := handlers.NewCommentHandler(commentService)
+	reactionHandler := handlers.NewReactionHandler(reactionService)
 
 	mux := http.NewServeMux()
 	// Serve static files
@@ -72,8 +75,8 @@ func NewRoutes(db *sql.DB) http.Handler {
 		}
 	})))
 	mux.Handle("/post/comment", requireAuth(http.HandlerFunc(commentHandler.CreateCommentHandler)))
-	mux.Handle("/reaction/post", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})))
-	mux.Handle("/reaction/comment", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})))
+	mux.Handle("/reaction/post", requireAuth(http.HandlerFunc(reactionHandler.SetPostReaction)))
+	mux.Handle("/reaction/comment", requireAuth(http.HandlerFunc(reactionHandler.SetCommentReaction)))
 
 	// Public routes
 	mux.HandleFunc("/post", postHandler.GetPostByID)

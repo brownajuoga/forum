@@ -13,13 +13,14 @@ import (
 )
 
 type PostHandler struct {
-	db             *sql.DB
-	service        *services.PostService
-	commentService *services.CommentService
+	db              *sql.DB
+	service         *services.PostService
+	commentService  *services.CommentService
+	reactionService *services.ReactionService
 }
 
-func NewPostHandler(db *sql.DB, service *services.PostService, commentService *services.CommentService) *PostHandler {
-	return &PostHandler{db: db, service: service, commentService: commentService}
+func NewPostHandler(db *sql.DB, service *services.PostService, commentService *services.CommentService, reactionService *services.ReactionService) *PostHandler {
+	return &PostHandler{db: db, service: service, commentService: commentService, reactionService: reactionService}
 }
 
 func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
@@ -91,6 +92,15 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
 		return
+	}
+	for _, comment := range comments {
+		likes, dislikes, err := h.reactionService.GetCommentReactionCounts(comment.ID)
+		if err != nil {
+			http.Error(w, "Failed to fetch comment reactions", http.StatusInternalServerError)
+			return
+		}
+		comment.LikeCount = likes
+		comment.DislikeCount = dislikes
 	}
 
 	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{

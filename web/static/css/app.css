@@ -372,6 +372,38 @@ code {
   font-size: 0.92rem;
 }
 
+.reaction-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.2rem;
+}
+
+.reaction-strip.small {
+  margin-top: 0.9rem;
+}
+
+.reaction-form {
+  display: inline-flex;
+}
+
+.reaction-button {
+  min-width: 0;
+  padding: 0.72rem 1rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%);
+}
+
+.reaction-button.alt {
+  background: linear-gradient(135deg, #4c1d95 0%, #581c87 100%);
+}
+
+.reaction-guest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .hero-actions .button,
 .actions .button,
 .actions button {

@@ -16,6 +16,7 @@
           <a href="/post/new">Create post</a>
           <a href="/logout">Logout</a>
         {{else}}
+          <a href="/login">Create post</a>
           <a href="/login">Login</a>
           <a href="/register">Register</a>
         {{end}}
@@ -32,7 +33,7 @@
         {{if .IsAuthenticated}}
           <a class="button" href="/post/new">Create a post</a>
         {{else}}
-          <a class="button" href="/register">Join now</a>
+          <a class="button" href="/login">Create a post</a>
         {{end}}
       </div>
     </section>
@@ -56,6 +57,10 @@
         {{if .IsAuthenticated}}
           <div class="actions">
             <a class="button button-primary" href="/post/new">Create the first post</a>
+          </div>
+        {{else}}
+          <div class="actions">
+            <a class="button button-primary" href="/login">Login to create a post</a>
           </div>
         {{end}}
       </section>
