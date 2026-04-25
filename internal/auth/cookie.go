@@ -14,7 +14,7 @@ func SetCookie(w http.ResponseWriter, session_id uuid.UUID, max_age int) {
 		Path:     "/",
 		MaxAge:   max_age,
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 	})
 }
@@ -26,7 +26,7 @@ func ClearCookie(w http.ResponseWriter) {
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 	})
 }

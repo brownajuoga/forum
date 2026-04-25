@@ -28,7 +28,9 @@ func Create(db *sql.DB, w http.ResponseWriter, user_id uuid.UUID) error {
 	}
 
 	repo := repositories.NewSessionRepo(db)
-	repo.CreateSession(&new_session)
+	if err := repo.CreateSession(&new_session); err != nil {
+		return err
+	}
 
 	SetCookie(w, new_session.ID, CookieMaxAge)
 	return nil
