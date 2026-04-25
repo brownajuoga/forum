@@ -71,7 +71,7 @@ func NewRoutes(db *sql.DB) http.Handler {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}
 	})))
-	mux.Handle("/post/comment", requireAuth(http.HandlerFunc(commentHandler.Create)))
+	mux.Handle("/post/comment", requireAuth(http.HandlerFunc(commentHandler.CreateCommentHandler)))
 	mux.Handle("/reaction/post", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})))
 	mux.Handle("/reaction/comment", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})))
 
