@@ -36,6 +36,9 @@ type CommentRepository interface {
 type CategoryRepository interface {
 	ListAllCategories() ([]*models.Category, error)
 	GetCategoryByID(id uuid.UUID) (*models.Category, error)
+	CreateCategory(name string) (*models.Category, error)
+	AddCategoryToPost(postID, categoryID uuid.UUID) error
+	GetCategoriesByPost(postID uuid.UUID) ([]*models.Category, error)
 }
 
 type ReactionRepository interface {
@@ -43,6 +46,7 @@ type ReactionRepository interface {
 	MakeCommentReaction(reaction *models.CommentReaction) error
 	GetPostReactionCounts(postID uuid.UUID) (likes, dislikes int, err error)
 	GetCommentReactionCounts(commentID uuid.UUID) (likes, dislikes int, err error)
+	GetPostReaction(userID, postID uuid.UUID) (models.ReactionType, error)
 	RemovePostReaction(userID, postID uuid.UUID) error
 	GetCommentReaction(userID, commentID uuid.UUID) (models.ReactionType, error)
 	RemoveCommentReaction(userID, commentID uuid.UUID) error
