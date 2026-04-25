@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/gofrs/uuid/v5"
+	authmiddleware "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 )
@@ -29,14 +30,13 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userIDStr := strings.TrimSpace(r.FormValue("user_id"))
 	title := strings.TrimSpace(r.FormValue("title"))
 	content := strings.TrimSpace(r.FormValue("content"))
 	categoryStrs := r.Form["categories"]
 
-	userID, err := uuid.FromString(userIDStr)
-	if err != nil {
-		h.renderCreatePostError(w, "Invalid user ID")
+	userID, ok := authmiddleware.GetUserID(r)
+	if !ok || userID == uuid.Nil {
+		h.renderCreatePostError(w, r, "Unable to identify the logged-in user")
 		return
 	}
 
@@ -50,14 +50,14 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	for _, cat := range categoryStrs {
 		catID, err := uuid.FromString(cat)
 		if err != nil {
-			h.renderCreatePostError(w, "Invalid category ID: "+cat)
+			h.renderCreatePostError(w, r, "Invalid category ID: "+cat)
 			return
 		}
 		post.Categories = append(post.Categories, models.Category{ID: catID})
 	}
 
 	if err := h.service.CreatePost(post); err != nil {
-		h.renderCreatePostError(w, err.Error())
+		h.renderCreatePostError(w, r, err.Error())
 		return
 	}
 
@@ -183,9 +183,12 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 }
 
 // Helper: render create post page with an error
-func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, errorMsg string) {
+func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Request, errorMsg string) {
 	tmpl, _ := template.ParseFiles("web/templates/create_post.html")
+	currentUserID, hasCurrentUser := authmiddleware.GetUserID(r)
 	tmpl.Execute(w, map[string]interface{}{
-		"Error": errorMsg,
+		"Error":          errorMsg,
+		"CurrentUserID":  currentUserID,
+		"HasCurrentUser": hasCurrentUser,
 	})
 }

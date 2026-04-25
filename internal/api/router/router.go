@@ -45,12 +45,16 @@ func NewRoutes(db *sql.DB) http.Handler {
 	mux.Handle("/post/new", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
+			currentUserID, hasCurrentUser := auth.GetUserID(r)
 			tmpl, err := template.ParseFiles("web/templates/create_post.html")
 			if err != nil {
 				http.Error(w, "Template error", http.StatusInternalServerError)
 				return
 			}
-			tmpl.Execute(w, nil)
+			tmpl.Execute(w, map[string]interface{}{
+				"CurrentUserID":  currentUserID,
+				"HasCurrentUser": hasCurrentUser,
+			})
 		case http.MethodPost:
 			postHandler.CreatePost(w, r)
 		default:

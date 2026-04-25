@@ -36,9 +36,39 @@
       {{end}}
     </article>
 
-    <section class="panel">
-      <h2>Comments area</h2>
-      <p class="hint">This block is a placeholder for the comments and reactions work that other teammates can add next.</p>
+    <section class="panel comments-shell">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Comments</p>
+          <h2>Discussion workspace</h2>
+        </div>
+        <span class="comment-count">0 live comments yet</span>
+      </div>
+
+      <form class="comment-composer" action="#" method="post">
+        <label>
+          Add a comment
+          <textarea name="content" placeholder="Share a thoughtful reply or question here. The next frontend/backend pass can connect this to the real comment endpoint."></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit" disabled>Comment endpoint next</button>
+        </div>
+      </form>
+
+      <div class="comment-list">
+        <article class="comment-card">
+          <div class="meta">
+            <span>Starter comment item</span>
+            <span>UI scaffold</span>
+          </div>
+          <p>This ready-made card gives the team a place to render live comments, replies, and reactions without redesigning the page later.</p>
+          <div class="comment-actions">
+            <span>Reply</span>
+            <span>Like</span>
+            <span>Dislike</span>
+          </div>
+        </article>
+      </div>
     </section>
   </main>
 </body>

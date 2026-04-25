@@ -1,15 +1,16 @@
 :root {
-  --bg: #f4efe7;
-  --surface: #fffaf3;
-  --surface-strong: #fff;
-  --text: #1f2937;
-  --muted: #6b7280;
-  --line: #e5ded3;
-  --accent: #d97706;
-  --accent-dark: #9a3412;
-  --accent-soft: #ffedd5;
-  --danger: #b91c1c;
-  --shadow: 0 18px 50px rgba(31, 41, 55, 0.08);
+  --bg: #06030c;
+  --surface: rgba(18, 11, 28, 0.92);
+  --surface-strong: #130b22;
+  --text: #d9c2ff;
+  --text-strong: #f3e8ff;
+  --muted: #9d84c9;
+  --line: rgba(168, 85, 247, 0.22);
+  --accent: #a855f7;
+  --accent-dark: #7e22ce;
+  --accent-soft: rgba(168, 85, 247, 0.16);
+  --danger: #fca5a5;
+  --shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
   --radius-lg: 24px;
   --radius-md: 16px;
   --radius-sm: 10px;
@@ -22,11 +23,12 @@
 
 body {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   color: var(--text);
   background:
-    radial-gradient(circle at top left, rgba(217, 119, 6, 0.14), transparent 32%),
-    linear-gradient(180deg, #fff8ef 0%, var(--bg) 100%);
+    radial-gradient(circle at top left, rgba(168, 85, 247, 0.22), transparent 24%),
+    radial-gradient(circle at top right, rgba(91, 33, 182, 0.32), transparent 28%),
+    linear-gradient(180deg, #030106 0%, var(--bg) 100%);
 }
 
 a {
@@ -67,7 +69,8 @@ a {
 .button,
 button {
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.82);
+  color: var(--text-strong);
+  background: rgba(25, 15, 38, 0.88);
   padding: 0.8rem 1.1rem;
   border-radius: 999px;
   font-size: 0.95rem;
@@ -80,7 +83,7 @@ button {
 button:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow);
-  border-color: rgba(217, 119, 6, 0.45);
+  border-color: rgba(168, 85, 247, 0.45);
 }
 
 .button-primary,
@@ -94,10 +97,11 @@ button {
 .panel,
 .post-card,
 .empty-state {
-  background: rgba(255, 255, 255, 0.82);
+  background: linear-gradient(180deg, rgba(21, 11, 33, 0.94), rgba(12, 7, 20, 0.96));
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
 }
 
 .hero {
@@ -110,6 +114,7 @@ button {
   margin: 0 0 0.75rem;
   font-size: clamp(2rem, 4vw, 4rem);
   line-height: 1;
+  color: var(--text-strong);
 }
 
 .hero p,
@@ -178,7 +183,7 @@ button {
 .tag {
   padding: 0.35rem 0.7rem;
   background: var(--accent-soft);
-  color: var(--accent-dark);
+  color: #eedbff;
   border-radius: 999px;
   font-size: 0.86rem;
 }
@@ -203,7 +208,12 @@ select {
   border: 1px solid var(--line);
   background: var(--surface-strong);
   font: inherit;
-  color: var(--text);
+  color: var(--text-strong);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #7b679c;
 }
 
 textarea {
@@ -236,9 +246,69 @@ textarea {
 .alert {
   padding: 0.95rem 1rem;
   border-radius: var(--radius-sm);
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: rgba(127, 29, 29, 0.35);
+  border: 1px solid rgba(239, 68, 68, 0.4);
   color: var(--danger);
+}
+
+.info-banner {
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-sm);
+  background: rgba(91, 33, 182, 0.24);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  color: var(--text-strong);
+}
+
+code {
+  color: #f5d0fe;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.8rem;
+  color: #c084fc;
+}
+
+.comment-count {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(25, 15, 38, 0.88);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.comment-composer {
+  margin-bottom: 1.5rem;
+}
+
+.comment-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.comment-card {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: rgba(10, 6, 17, 0.72);
+}
+
+.comment-actions {
+  display: flex;
+  gap: 1rem;
+  color: #c084fc;
+  font-size: 0.92rem;
 }
 
 .footer {

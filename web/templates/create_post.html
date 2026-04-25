@@ -20,16 +20,15 @@
   <main class="page shell">
     <section class="page-head">
       <h1>Create a post</h1>
-      <p>This starter form works with the current handler shape. Teams can later replace the manual user ID and dynamic category loading with session-backed data.</p>
+      <p>Your session now supplies the author automatically, so the form is ready for the next frontend steps.</p>
     </section>
 
     <section class="panel">
       {{if .Error}}<div class="alert">{{.Error}}</div>{{end}}
       <form action="/post/new" method="post">
-        <label>
-          User ID
-          <input type="text" name="user_id" placeholder="Current user's UUID" required>
-        </label>
+        {{if .HasCurrentUser}}
+          <div class="info-banner">Signed in as <code>{{.CurrentUserID}}</code></div>
+        {{end}}
         <label>
           Title
           <input type="text" name="title" placeholder="What is this post about?" required>
