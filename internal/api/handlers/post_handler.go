@@ -116,9 +116,11 @@ func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
-	}))
+	})); err != nil {
+		log.Printf("create_post template execute error: %v", err)
+	}
 }
 
 func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
@@ -141,9 +143,11 @@ func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
-	}))
+	})); err != nil {
+		log.Printf("create_post template execute error: %v", err)
+	}
 }
 
 func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request) {
@@ -166,9 +170,11 @@ func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
-	}))
+	})); err != nil {
+		log.Printf("create_post template execute error: %v", err)
+	}
 }
 
 func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {

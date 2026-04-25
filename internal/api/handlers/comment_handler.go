@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"net/http"
+	"strings"
 
 	"github.com/gofrs/uuid/v5"
 	auth "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
@@ -25,7 +26,7 @@ func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Req
 	}
 
 	// 1. Get data from the form
-	content := r.FormValue("content")
+	content := strings.TrimSpace(r.FormValue("content"))
 	postIDStr := r.FormValue("post_id")
 	parentIDStr := r.FormValue("parent_id")
 
@@ -61,5 +62,5 @@ func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Req
 	}
 
 	// 5. Success! Send the user back to the post page
-	http.Redirect(w, r, "/post/view?id="+postIDStr, http.StatusSeeOther)
+	http.Redirect(w, r, "/post?id="+postIDStr, http.StatusSeeOther)
 }
