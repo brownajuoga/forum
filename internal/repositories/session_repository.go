@@ -26,6 +26,8 @@ func (sr *SessionRepo) CreateSession(session *models.Session) error {
 func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 	var session models.Session
 
+	var session_id, user_id string
+
 	err := sr.db.QueryRow(`
 		SELECT 	id,
 				user_id,
@@ -39,6 +41,16 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 		&session.CreatedAt,
 	)
 
+	if err != nil {
+		return nil, err
+	}
+
+	session.ID, err = uuid.FromString(session_id)
+	if err != nil {
+		return nil, err
+	}
+	
+	session.UserID, err = uuid.FromString(user_id)
 	if err != nil {
 		return nil, err
 	}
