@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"html/template"
+	"log"
 	"net/http"
 	"strings"
 
@@ -93,11 +94,13 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Post":         post,
 		"Comments":     comments,
 		"CommentCount": len(comments),
-	}))
+	})); err != nil {
+		log.Printf("post template execute error %v",err)
+	}
 }
 
 func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
@@ -188,18 +191,26 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
-	}))
+	})); err != nil {
+		log.Printf("posts template execute error: %v", err)
+	}
 }
 
 // Helper: render create post page with an error
 func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Request, errorMsg string) {
-	tmpl, _ := template.ParseFiles("web/templates/create_post.html")
+	tmpl, err := template.ParseFiles("web/templates/create_post.html")
+	if err != nil {
+		http.Error(w, "Template error", http.StatusInternalServerError)
+		return
+	}
 	currentUserID, hasCurrentUser := authmiddleware.GetUserID(r)
-	tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
 		"Error":          errorMsg,
 		"CurrentUserID":  currentUserID,
 		"HasCurrentUser": hasCurrentUser,
-	}))
+	})); err != nil {
+		log.Printf("create_post template execute error: %v", err)
+	}
 }

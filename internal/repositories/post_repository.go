@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"database/sql"
+
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 
 	"github.com/gofrs/uuid/v5"
@@ -29,7 +30,6 @@ func (r *postRepository) CreatePost(post *models.Post) error {
 		INSERT INTO posts (id, user_id, title, content)
 		VALUES (?, ?, ?, ?)
 	`, post.ID.String(), post.UserID.String(), post.Title, post.Content)
-
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -40,7 +40,6 @@ func (r *postRepository) CreatePost(post *models.Post) error {
 			INSERT INTO post_categories (post_id, category_id)
 			VALUES (?, ?)
 		`, post.ID.String(), cat.ID.String())
-
 		if err != nil {
 			tx.Rollback()
 			return err
@@ -82,11 +81,8 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 		return nil, err
 	}
 
-	// -------------------------
-	// Categories (INLINE FIX)
-	// -------------------------
 	catRows, err := r.db.Query(`
-		SELECT c.name
+		SELECT c.id, c.name
 		FROM categories c
 		JOIN post_categories pc ON pc.category_id = c.id
 		WHERE pc.post_id = ?
@@ -97,36 +93,21 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 	defer catRows.Close()
 
 	for catRows.Next() {
-		var name string
-		if err := catRows.Scan(&name); err != nil {
+		var cat models.Category
+		var catID string
+		if err := catRows.Scan(&catID, &cat.Name); err != nil {
 			return nil, err
 		}
-		post.Categories = append(post.Categories, models.Category{
-			Name: name,
-		})
+		cat.ID, err = uuid.FromString(catID)
+		if err != nil {
+			return nil, err
+		}
+		post.Categories = append(post.Categories, cat)
 	}
 
-	reactionRows, err := r.db.Query(`
-		SELECT reaction_type
-		FROM post_reactions
-		WHERE post_id = ?
-	`, post.ID.String())
+	post.LikeCount, post.DislikeCount, err = r.getReactionCounts(post.ID)
 	if err != nil {
 		return nil, err
-	}
-	defer reactionRows.Close()
-
-	for reactionRows.Next() {
-		var rtype string
-		if err := reactionRows.Scan(&rtype); err != nil {
-			return nil, err
-		}
-
-		if rtype == "like" {
-			post.LikeCount++
-		} else if rtype == "dislike" {
-			post.DislikeCount++
-		}
 	}
 
 	return post, nil
@@ -175,40 +156,30 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 
 		// Categories
 		catRows, err := r.db.Query(`
-			SELECT c.name
+			SELECT c.id, c.name
 			FROM categories c
 			JOIN post_categories pc ON pc.category_id = c.id
 			WHERE pc.post_id = ?
 		`, post.ID.String())
-		if err == nil {
-			for catRows.Next() {
-				var name string
-				catRows.Scan(&name)
-				post.Categories = append(post.Categories, models.Category{
-					Name: name,
-				})
-			}
-			catRows.Close()
+		if err != nil {
+			return nil, err
 		}
+		for catRows.Next() {
+			var cat models.Category
+			var catID string
+			if err := catRows.Scan(&catID, &cat.Name); err != nil {
+				catRows.Close()
+				return nil, err
+			}
+			cat.ID, _ = uuid.FromString(catID)
+			post.Categories = append(post.Categories, cat)
+		}
+		catRows.Close()
 
 		// Reactions
-		reactionRows, err := r.db.Query(`
-			SELECT reaction_type
-			FROM post_reactions
-			WHERE post_id = ?
-		`, post.ID.String())
-		if err == nil {
-			for reactionRows.Next() {
-				var rtype string
-				reactionRows.Scan(&rtype)
-
-				if rtype == "like" {
-					post.LikeCount++
-				} else if rtype == "dislike" {
-					post.DislikeCount++
-				}
-			}
-			reactionRows.Close()
+		post.LikeCount, post.DislikeCount, err = r.getReactionCounts(post.ID)
+		if err != nil {
+			return nil, err
 		}
 
 		posts = append(posts, post)
@@ -226,7 +197,6 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 		WHERE p.user_id = ?
 		ORDER BY p.created_at DESC
 	`, userID.String())
-
 	if err != nil {
 		return nil, err
 	}
@@ -250,8 +220,14 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 			return nil, err
 		}
 
-		post.ID, _ = uuid.FromString(postID)
-		post.UserID, _ = uuid.FromString(uid)
+		post.ID, err = uuid.FromString(postID)
+		if err != nil {
+			return nil, err
+		}
+		post.UserID, err = uuid.FromString(uid)
+		if err != nil {
+			return nil, err
+		}
 
 		posts = append(posts, post)
 	}
@@ -269,7 +245,6 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 		WHERE pc.category_id = ?
 		ORDER BY p.created_at DESC
 	`, categoryID.String())
-
 	if err != nil {
 		return nil, err
 	}
@@ -293,8 +268,14 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 			return nil, err
 		}
 
-		post.ID, _ = uuid.FromString(postID)
-		post.UserID, _ = uuid.FromString(userID)
+		post.ID, err = uuid.FromString(postID)
+		if err != nil {
+			return nil, err
+		}
+		post.UserID, err = uuid.FromString(userID)
+		if err != nil {
+			return nil, err
+		}
 
 		posts = append(posts, post)
 	}
@@ -312,7 +293,6 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 		WHERE pr.user_id = ? AND pr.reaction_type = 'like'
 		ORDER BY p.created_at DESC
 	`, userID.String())
-
 	if err != nil {
 		return nil, err
 	}
@@ -336,11 +316,28 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 			return nil, err
 		}
 
-		post.ID, _ = uuid.FromString(postID)
-		post.UserID, _ = uuid.FromString(uid)
+		post.ID, err = uuid.FromString(postID)
+		if err != nil {
+			return nil, err
+		}
+		post.UserID, err = uuid.FromString(uid)
+		if err != nil {
+			return nil, err
+		}
 
 		posts = append(posts, post)
 	}
 
 	return posts, nil
+}
+
+func (r *postRepository) getReactionCounts(postID uuid.UUID) (likes, dislikes int, err error) {
+	err = r.db.QueryRow(`
+		SELECT
+			COALESCE(SUM(CASE WHEN reaction_type = 'like' THEN 1 ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN reaction_type = 'dislike' THEN 1 ELSE 0 END), 0)
+		FROM post_reactions
+		WHERE post_id = ?
+	`, postID.String()).Scan(&likes, &dislikes)
+	return
 }

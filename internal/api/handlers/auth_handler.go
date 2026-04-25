@@ -113,7 +113,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, _, err := h.authService.Login(email, password)
+	user, err := h.authService.Login(email, password)
 	if err != nil {
 		h.renderLoginError(w, err.Error())
 		return

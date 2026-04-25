@@ -37,8 +37,8 @@ func (s *AuthService) Register(email, username, password string) (*models.User, 
     }
     
     // Check if email exists
-    existingUser, _ := s.userRepo.GetUserByEmail(email)
-    if existingUser != nil {
+    existingUser, err := s.userRepo.GetUserByEmail(email)
+    if err == nil && existingUser != nil {
         return nil, errors.New("email already registered")
     }
 
@@ -73,50 +73,28 @@ func (s *AuthService) Register(email, username, password string) (*models.User, 
 }
 
 // authenticates a user and creates a session
-func (s *AuthService) Login(email, password string) (*models.User, *models.Session, error) {
+func (s *AuthService) Login(email, password string) (*models.User, error) {
     // Add safety check
     if s.userRepo == nil {
-        return nil, nil, errors.New("userRepository not initialized")
+        return nil, errors.New("userRepository not initialized")
     }
     if s.sessionRepo == nil {
-        return nil, nil, errors.New("sessionRepository not initialized")
+        return nil, errors.New("sessionRepository not initialized")
     }
     
     // Get user by email
     user, err := s.userRepo.GetUserByEmail(email)
-    if err != nil {
-        return nil, nil, errors.New("invalid email or password")
-    }
-    if user == nil {
-        return nil, nil, errors.New("invalid email or password")
+    if err != nil || user == nil {
+        return nil, errors.New("invalid email or password")
     }
 
     // Check password
     err = bcrypt.CompareHashAndPassword([]byte(user.PassHash), []byte(password))
     if err != nil {
-        return nil, nil, errors.New("invalid email or password")
+        return nil, errors.New("invalid email or password")
     }
 
-    // Generate session ID
-    sessionID, err := uuid.NewV4()
-    if err != nil {
-        return nil, nil, errors.New("failed to generate session ID")
-    }
-
-    // Create new session
-    session := &models.Session{
-        ID:        sessionID,
-        UserID:    user.ID,
-        ExpiresAt: time.Now().Add(24 * time.Hour),
-        CreatedAt: time.Now(),
-    }
-
-    err = s.sessionRepo.CreateSession(session)
-    if err != nil {
-        return nil, nil, errors.New("failed to create session")
-    }
-
-    return user, session, nil
+    return user, nil
 }
 
 // Deletes a session

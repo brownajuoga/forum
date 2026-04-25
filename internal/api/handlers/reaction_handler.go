@@ -6,6 +6,7 @@ import (
 
 	"github.com/gofrs/uuid/v5"
 
+	auth "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 )
@@ -28,8 +29,13 @@ func (h *ReactionHandler) SetPostReaction(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	userID, ok := auth.GetUserID(r)
+	if !ok || userID == uuid.Nil {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
 	var req struct {
-		UserID       string              `json:"userID"`
 		PostID       string              `json:"postID"`
 		ReactionType models.ReactionType `json:"reaction_type"`
 	}
@@ -38,11 +44,6 @@ func (h *ReactionHandler) SetPostReaction(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	userID, err := uuid.FromString(req.UserID)
-	if err != nil {
-		http.Error(w, "invalid user ID", http.StatusBadRequest)
-		return
-	}
 	postID, err := uuid.FromString(req.PostID)
 	if err != nil {
 		http.Error(w, "invalid post ID", http.StatusBadRequest)
@@ -65,8 +66,13 @@ func (h *ReactionHandler) SetCommentReaction(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	userID, ok := auth.GetUserID(r)
+	if !ok || userID == uuid.Nil {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
 	var req struct {
-		UserID       string              `json:"userID"`
 		CommentID    string              `json:"commentID"`
 		ReactionType models.ReactionType `json:"reaction_type"`
 	}
@@ -75,11 +81,6 @@ func (h *ReactionHandler) SetCommentReaction(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	userID, err := uuid.FromString(req.UserID)
-	if err != nil {
-		http.Error(w, "invalid user ID", http.StatusBadRequest)
-		return
-	}
 	commentID, err := uuid.FromString(req.CommentID)
 	if err != nil {
 		http.Error(w, "invalid comment ID", http.StatusBadRequest)
