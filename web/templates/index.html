@@ -11,42 +11,55 @@
     <div class="shell">
       <a class="brand" href="/">Forum</a>
       <nav class="nav">
-        <a href="/posts">Browse posts</a>
-        <a href="/login">Login</a>
-        <a href="/register">Register</a>
+        <a href="/posts">Posts</a>
+        {{if .IsAuthenticated}}
+          <a href="/post/new">Create post</a>
+          <a href="/logout">Logout</a>
+        {{else}}
+          <a href="/login">Login</a>
+          <a href="/register">Register</a>
+        {{end}}
       </nav>
     </div>
   </header>
 
   <main class="page shell">
     <section class="hero">
-      <p class="tag">Starter Frontend</p>
-      <h1>Community conversations now have a clean starting point.</h1>
-      <p>
-        This base UI gives the team working pages for browsing posts, logging in,
-        registering, and drafting a post. It is intentionally simple so other
-        members can extend it without fighting a finished design system.
-      </p>
+      <p class="tag">Forum</p>
+      <h1>Talk, share, and keep the thread moving.</h1>
       <div class="hero-actions">
         <a class="button button-primary" href="/posts">Open posts</a>
-        <a class="button" href="/post/new">Create a post</a>
+        {{if .IsAuthenticated}}
+          <a class="button" href="/post/new">Create a post</a>
+        {{else}}
+          <a class="button" href="/register">Join now</a>
+        {{end}}
       </div>
     </section>
 
-    <section class="grid two">
-      <article class="panel">
-        <h2>What is already here</h2>
-        <p class="hint">Base pages, shared styling, and live links wired into the current handlers.</p>
-      </article>
-      <article class="panel">
-        <h2>What teammates can add next</h2>
-        <p class="hint">Auth-aware nav, categories from the database, comments, reactions, and richer page states.</p>
-      </article>
-    </section>
+    {{if .Posts}}
+      <section class="grid">
+        {{range .Posts}}
+          <article class="post-card">
+            <div class="meta">
+              <span>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span>
+              <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
+            </div>
+            <h2><a href="/post?id={{.ID}}">{{.Title}}</a></h2>
+            <p>{{.Content}}</p>
+          </article>
+        {{end}}
+      </section>
+    {{else}}
+      <section class="empty-state">
+        <h2>No posts yet</h2>
+        {{if .IsAuthenticated}}
+          <div class="actions">
+            <a class="button button-primary" href="/post/new">Create the first post</a>
+          </div>
+        {{end}}
+      </section>
+    {{end}}
   </main>
-
-  <footer class="footer shell">
-    <p>Built as a starter shell for the forum team.</p>
-  </footer>
 </body>
 </html>

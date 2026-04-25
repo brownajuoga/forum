@@ -11,16 +11,20 @@
     <div class="shell">
       <a class="brand" href="/">Forum</a>
       <nav class="nav">
+        <a href="/">Home</a>
         <a href="/posts">Posts</a>
-        <a href="/login">Login</a>
+        {{if .IsAuthenticated}}
+          <a href="/logout">Logout</a>
+        {{else}}
+          <a href="/login">Login</a>
+        {{end}}
       </nav>
     </div>
   </header>
 
   <main class="page shell">
     <section class="page-head">
-      <h1>Create your account</h1>
-      <p>This is the basic registration page the team can refine later.</p>
+      <h1>Register</h1>
     </section>
 
     <section class="panel">
@@ -44,7 +48,10 @@
         </label>
         <div class="actions">
           <button type="submit">Register</button>
-          <a class="button" href="/login">Already have an account?</a>
+          {{if .IsAuthenticated}}
+          {{else}}
+            <a class="button" href="/login">Login</a>
+          {{end}}
         </div>
       </form>
     </section>

@@ -16,10 +16,14 @@ func NewRoutes(db *sql.DB) http.Handler {
 	userRepo := repositories.NewUserRepo(db)
 	sessionRepo := repositories.NewSessionRepo(db)
 	postRepo := repositories.NewPostRepo(db)
+	commentRepo := repositories.NewCommentRepository(db)
+	categoryRepo := repositories.NewCategoryRepository(db)
 	authService := services.NewAuthService(userRepo, sessionRepo)
 	postService := services.NewPostService(postRepo)
+	commentService := services.NewCommentService(commentRepo)
 	authHandler := handlers.NewAuthHandler(authService, db)
-	postHandler := handlers.NewPostHandler(postService)
+	postHandler := handlers.NewPostHandler(db, postService, commentService)
+	commentHandler := handlers.NewCommentHandler(commentService, db)
 
 	mux := http.NewServeMux()
 	// Serve static files
@@ -46,22 +50,28 @@ func NewRoutes(db *sql.DB) http.Handler {
 		switch r.Method {
 		case http.MethodGet:
 			currentUserID, hasCurrentUser := auth.GetUserID(r)
+			categories, err := categoryRepo.ListAllCategories()
+			if err != nil {
+				http.Error(w, "Failed to load categories", http.StatusInternalServerError)
+				return
+			}
 			tmpl, err := template.ParseFiles("web/templates/create_post.html")
 			if err != nil {
 				http.Error(w, "Template error", http.StatusInternalServerError)
 				return
 			}
-			tmpl.Execute(w, map[string]interface{}{
+			tmpl.Execute(w, handlers.BuildViewData(db, r, map[string]interface{}{
+				"Categories":     categories,
 				"CurrentUserID":  currentUserID,
 				"HasCurrentUser": hasCurrentUser,
-			})
+			}))
 		case http.MethodPost:
 			postHandler.CreatePost(w, r)
 		default:
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}
 	})))
-	mux.Handle("/post/{id}/comment", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})))
+	mux.Handle("/post/comment", requireAuth(http.HandlerFunc(commentHandler.Create)))
 	mux.Handle("/reaction/post", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})))
 	mux.Handle("/reaction/comment", requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})))
 
@@ -69,12 +79,19 @@ func NewRoutes(db *sql.DB) http.Handler {
 	mux.HandleFunc("/post", postHandler.GetPostByID)
 	mux.HandleFunc("/posts", postHandler.ListAllPosts)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		posts, err := postService.ListAllPosts()
+		if err != nil {
+			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+			return
+		}
 		tmpl, err := template.ParseFiles("web/templates/index.html")
 		if err != nil {
 			http.Error(w, "Template error", http.StatusInternalServerError)
 			return
 		}
-		tmpl.Execute(w, nil)
+		tmpl.Execute(w, handlers.BuildViewData(db, r, map[string]interface{}{
+			"Posts": posts,
+		}))
 	})
 
 	return mux

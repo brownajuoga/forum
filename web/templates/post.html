@@ -11,8 +11,14 @@
     <div class="shell">
       <a class="brand" href="/">Forum</a>
       <nav class="nav">
-        <a href="/posts">Back to posts</a>
-        <a href="/post/new">Create post</a>
+        <a href="/posts">Posts</a>
+        {{if .IsAuthenticated}}
+          <a href="/post/new">Create post</a>
+          <a href="/logout">Logout</a>
+        {{else}}
+          <a href="/login">Login</a>
+          <a href="/register">Register</a>
+        {{end}}
       </nav>
     </div>
   </header>
@@ -40,34 +46,40 @@
       <div class="section-head">
         <div>
           <p class="eyebrow">Comments</p>
-          <h2>Discussion workspace</h2>
+          <h2>Comments</h2>
         </div>
-        <span class="comment-count">0 live comments yet</span>
+        <span class="comment-count">{{.CommentCount}} comments</span>
       </div>
 
-      <form class="comment-composer" action="#" method="post">
-        <label>
-          Add a comment
-          <textarea name="content" placeholder="Share a thoughtful reply or question here. The next frontend/backend pass can connect this to the real comment endpoint."></textarea>
-        </label>
-        <div class="actions">
-          <button type="submit" disabled>Comment endpoint next</button>
-        </div>
-      </form>
+      {{if .IsAuthenticated}}
+        <form class="comment-composer" action="/post/comment" method="post">
+          <input type="hidden" name="post_id" value="{{.Post.ID}}">
+          <label>
+            Add a comment
+            <textarea name="content" placeholder="Write your comment here..." required></textarea>
+          </label>
+          <div class="actions">
+            <button type="submit">Post comment</button>
+          </div>
+        </form>
+      {{end}}
 
       <div class="comment-list">
-        <article class="comment-card">
-          <div class="meta">
-            <span>Starter comment item</span>
-            <span>UI scaffold</span>
-          </div>
-          <p>This ready-made card gives the team a place to render live comments, replies, and reactions without redesigning the page later.</p>
-          <div class="comment-actions">
-            <span>Reply</span>
-            <span>Like</span>
-            <span>Dislike</span>
-          </div>
-        </article>
+        {{if .Comments}}
+          {{range .Comments}}
+            <article class="comment-card">
+              <div class="meta">
+                <span>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span>
+                <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
+              </div>
+              <p>{{.Content}}</p>
+            </article>
+          {{end}}
+        {{else}}
+          <article class="comment-card">
+            <p>No comments yet.</p>
+          </article>
+        {{end}}
       </div>
     </section>
   </main>

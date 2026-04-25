@@ -11,17 +11,21 @@
     <div class="shell">
       <a class="brand" href="/">Forum</a>
       <nav class="nav">
-        <a href="/post/new">Create post</a>
-        <a href="/login">Login</a>
-        <a href="/register">Register</a>
+        <a href="/">Home</a>
+        {{if .IsAuthenticated}}
+          <a href="/post/new">Create post</a>
+          <a href="/logout">Logout</a>
+        {{else}}
+          <a href="/login">Login</a>
+          <a href="/register">Register</a>
+        {{end}}
       </nav>
     </div>
   </header>
 
   <main class="page shell">
     <section class="page-head">
-      <h1>Recent posts</h1>
-      <p>This listing page is intentionally lightweight so the team can add filters, pagination, and reaction actions later.</p>
+      <h1>Posts</h1>
     </section>
 
     {{if .Posts}}
@@ -49,10 +53,11 @@
     {{else}}
       <section class="empty-state">
         <h2>No posts yet</h2>
-        <p class="hint">Start the conversation with the first thread.</p>
-        <div class="actions">
-          <a class="button button-primary" href="/post/new">Create a post</a>
-        </div>
+        {{if .IsAuthenticated}}
+          <div class="actions">
+            <a class="button button-primary" href="/post/new">Create a post</a>
+          </div>
+        {{end}}
       </section>
     {{end}}
   </main>

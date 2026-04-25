@@ -38,8 +38,9 @@ func (r *SQLiteCommentRepository) Create(comment *models.Comment) error {
 // ListCommentsByPost: This selects only top-level comments for a post
 func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*models.Comment, error) {
 	query := `
-		SELECT id, post_id, user_id, parent_id, content, depth, created_at 
-		FROM comments 
+		SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at
+		FROM comments c
+		JOIN users u ON u.id = c.user_id
 		WHERE post_id = ? AND parent_id IS NULL
 		ORDER BY created_at ASC`
 
@@ -52,7 +53,7 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
 	var comments []*models.Comment
 	for rows.Next() {
 		c := &models.Comment{}
-		err := rows.Scan(&c.ID, &c.PostID, &c.UserID, &c.ParentID, &c.Content, &c.Depth, &c.CreatedAt)
+		err := rows.Scan(&c.ID, &c.PostID, &c.UserID, &c.AuthorName, &c.ParentID, &c.Content, &c.Depth, &c.CreatedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -64,8 +65,9 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
 // ListCommentReplies: This selects replies to a specific comment
 func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error) {
 	query := `
-		SELECT id, post_id, user_id, parent_id, content, depth, created_at 
-		FROM comments 
+		SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at
+		FROM comments c
+		JOIN users u ON u.id = c.user_id
 		WHERE parent_id = ?
 		ORDER BY created_at ASC`
 
@@ -78,7 +80,7 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
 	var comments []*models.Comment
 	for rows.Next() {
 		c := &models.Comment{}
-		err := rows.Scan(&c.ID, &c.PostID, &c.UserID, &c.ParentID, &c.Content, &c.Depth, &c.CreatedAt)
+		err := rows.Scan(&c.ID, &c.PostID, &c.UserID, &c.AuthorName, &c.ParentID, &c.Content, &c.Depth, &c.CreatedAt)
 		if err != nil {
 			return nil, err
 		}

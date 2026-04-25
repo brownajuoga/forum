@@ -11,6 +11,7 @@
     <div class="shell">
       <a class="brand" href="/">Forum</a>
       <nav class="nav">
+        <a href="/">Home</a>
         <a href="/posts">Posts</a>
         <a href="/logout">Logout</a>
       </nav>
@@ -20,7 +21,6 @@
   <main class="page shell">
     <section class="page-head">
       <h1>Create a post</h1>
-      <p>Your session now supplies the author automatically, so the form is ready for the next frontend steps.</p>
     </section>
 
     <section class="panel">
@@ -39,12 +39,15 @@
         </label>
         <label>
           Categories
-          <span class="hint">Use these sample checkboxes for now. Replace with database-driven categories later.</span>
         </label>
         <div class="checkbox-group">
-          <label><input type="checkbox" name="categories" value="00000000-0000-0000-0000-000000000001"> General</label>
-          <label><input type="checkbox" name="categories" value="00000000-0000-0000-0000-000000000002"> Tech</label>
-          <label><input type="checkbox" name="categories" value="00000000-0000-0000-0000-000000000003"> Feedback</label>
+          {{if .Categories}}
+            {{range .Categories}}
+              <label><input type="checkbox" name="categories" value="{{.ID}}"> {{.Name}}</label>
+            {{end}}
+          {{else}}
+            <span class="hint">No categories available yet.</span>
+          {{end}}
         </div>
         <div class="actions">
           <button type="submit">Publish post</button>
