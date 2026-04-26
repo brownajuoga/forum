@@ -3,12 +3,18 @@ package database
 import (
 	"database/sql"
 	"log"
+	"path/filepath"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
+
 
 	_ "github.com/mattn/go-sqlite3"
 )
 
 func Connect() *sql.DB {
-	db, err := sql.Open("sqlite3", "internal/database/database.sqlite")
+	root, _ := utils.FindModuleRoot()
+	dbPath := filepath.Join(root, "internal", "database", "database.sqlite")
+
+	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
 		log.Fatal(err)
 	}
