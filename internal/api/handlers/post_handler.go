@@ -5,15 +5,14 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"strings"
 	"path/filepath"
+	"strings"
 
 	"github.com/gofrs/uuid/v5"
 	authmiddleware "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
-
 )
 
 type PostHandler struct {
@@ -114,7 +113,7 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		"Comments":     comments,
 		"CommentCount": len(comments),
 	})); err != nil {
-		log.Printf("post template execute error %v",err)
+		log.Printf("post template execute error %v", err)
 	}
 }
 
@@ -226,7 +225,7 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 // Helper: render create post page with an error
 func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Request, errorMsg string) {
 	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "post.html")
+	path := filepath.Join(root, "web", "templates", "create_post.html")
 	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
