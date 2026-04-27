@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"database/sql"
+	"fmt"
 
 	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
@@ -26,36 +27,40 @@ func (sr *SessionRepo) CreateSession(session *models.Session) error {
 func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 	var session models.Session
 
-	var session_id, user_id string
+	// Step 1: Temporary string variables to receive raw text from SQLite
+	var idStr, userIDStr string
 
+	// Step 2: Scan id and user_id into strings, rest go directly into the struct
 	err := sr.db.QueryRow(`
-		SELECT id,
+		SELECT  id,
 				user_id,
 				expires_at,
 				created_at
 		FROM sessions
 		WHERE id = ?
 	`, id.String()).Scan(
-		&session_id,
-		&user_id,
+		&idStr,            // receives raw text "xxxxxxxx-xxxx-..."
+		&userIDStr,        // receives raw text "xxxxxxxx-xxxx-..."
 		&session.ExpiresAt,
 		&session.CreatedAt,
 	)
-
 	if err != nil {
 		return nil, err
 	}
 
-	session.ID, err = uuid.FromString(session_id)
+	// Step 3: Convert the id string → uuid.UUID
+	session.ID, err = uuid.FromString(idStr)
 	if err != nil {
-		return nil, err
-	}
-	
-	session.UserID, err = uuid.FromString(user_id)
-	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("GetSessionByID: invalid session id %q: %w", idStr, err)
 	}
 
+	// Step 4: Convert the user_id string → uuid.UUID
+	session.UserID, err = uuid.FromString(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("GetSessionByID: invalid user_id %q: %w", userIDStr, err)
+	}
+
+	// Step 5: Return the correctly populated session
 	return &session, nil
 }
 
