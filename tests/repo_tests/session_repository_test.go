@@ -26,7 +26,7 @@ func TestSessionRepo(t *testing.T) {
 	session := testutils.NewTestSession(user.ID)
 
 	t.Run("Create session", func(t *testing.T) {
-		err = session_repo.CreateSession(&session)
+		err = session_repo.CreateSession(session)
 		if err != nil {	
 			t.Fatalf("expected no err, got %v", err)
 		}
