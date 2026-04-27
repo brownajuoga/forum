@@ -38,11 +38,11 @@ func TemplateExecuter(w http.ResponseWriter, r *http.Request, temp string, data 
 	tmp, err := template.ParseFiles(base, file)
 	if err != nil {
 		ErrorViewer(w, r, http.StatusInternalServerError, "Template error")
-		return nil
+		return err
 	}
 
-	tmp.ExecuteTemplate(w, "base.html", data)
-	return nil
+	return tmp.ExecuteTemplate(w, "base", data)
+	
 }
 
 func ErrorViewer(w http.ResponseWriter, r *http.Request, code int, msg string) {

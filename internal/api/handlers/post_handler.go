@@ -9,6 +9,7 @@ import (
 	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
 )
@@ -67,6 +68,33 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/posts", http.StatusSeeOther)
+}
+
+func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) {
+	categoryRepo := repositories.NewCategoryRepository(h.db)
+	if r.URL.Path != "/post/new" {
+		http.NotFound(w, r)
+		return
+	}
+	switch r.Method {
+		case http.MethodGet:
+			currentUserID, hasCurrentUser := middleware.GetUserID(r)
+			categories, err := categoryRepo.ListAllCategories()
+			if err != nil {
+				http.Error(w, "Failed to load categories", http.StatusInternalServerError)
+				return
+			}
+
+			utils.TemplateExecuter(w, r, "post_create", BuildViewData(h.db, r, map[string]interface{}{
+				"Categories":     categories,
+				"CurrentUserID":  currentUserID,
+				"HasCurrentUser": hasCurrentUser,
+			}))
+		case http.MethodPost:
+			h.CreatePost(w, r)
+		default:
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+		}
 }
 
 func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {

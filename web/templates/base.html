@@ -1,3 +1,4 @@
+{{define "base"}}
 <!doctype html>
 <html lang="en">
 <head>
@@ -11,7 +12,6 @@
     <div class="shell">
       <a class="brand" href="/">Forum</a>
       <nav class="nav">
-        <a href="/posts">Posts</a>
         {{if .IsAuthenticated}}
           <a href="/post/new">Create post</a>
           <a href="/logout">Logout</a>
@@ -25,7 +25,7 @@
   </header>
 
   <main class="page shell">
-    {{block "content" .}}{{end}}
+    {{template "content" .}}{{end}}
   </main>
 </body>
 </html>
