@@ -1,128 +1,114 @@
 package database
 
 import (
-    "database/sql"
-    "log"
-    "os"
-    
-    _ "github.com/mattn/go-sqlite3"
+	"database/sql"
+	"log"
+	"path/filepath"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
+
+
+	_ "github.com/mattn/go-sqlite3"
 )
 
-var DB *sql.DB
+func Connect() *sql.DB {
+	root, _ := utils.FindModuleRoot()
+	dbPath := filepath.Join(root, "internal", "database", "database.sqlite")
 
-func Init() error {
-    dbPath := os.Getenv("DB_PATH")
-    if dbPath == "" {
-        dbPath = "./forum.db"
-    }
-    
-    var err error
-    DB, err = sql.Open("sqlite3", dbPath)
-    if err != nil {
-        return err
-    }
-    
-    if err = DB.Ping(); err != nil {
-        return err
-    }
-    
-    // Enable foreign keys
-    _, err = DB.Exec("PRAGMA foreign_keys = ON")
-    if err != nil {
-        return err
-    }
-    
-    // Create tables
-    if err = createTables(); err != nil {
-        return err
-    }
-    
-    log.Println("Database initialized successfully")
-    return nil
-}
+	db, err := sql.Open("sqlite3", dbPath)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-func createTables() error {
-    queries := []string{
-        `CREATE TABLE IF NOT EXISTS users (
-            id TEXT PRIMARY KEY,
-            email TEXT UNIQUE NOT NULL,
-            username TEXT UNIQUE NOT NULL,
-            role TEXT NOT NULL DEFAULT 'user',
-            password_hash TEXT NOT NULL,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )`,
-        `CREATE TABLE IF NOT EXISTS sessions (
-            id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL,
-            expires_at DATETIME NOT NULL,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )`,
-        `CREATE TABLE IF NOT EXISTS categories (
-            id TEXT PRIMARY KEY,
-            name TEXT UNIQUE NOT NULL
-        )`,
-        `CREATE TABLE IF NOT EXISTS posts (
-            id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            content TEXT NOT NULL,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-        )`,
-        `CREATE TABLE IF NOT EXISTS post_categories (
-            post_id TEXT NOT NULL,
-            category_id TEXT NOT NULL,
-            PRIMARY KEY (post_id, category_id),
-            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-            FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
-        )`,
-        `CREATE TABLE IF NOT EXISTS comments (
-            id TEXT PRIMARY KEY,
-            post_id TEXT NOT NULL,
-            user_id TEXT NOT NULL,
-            parent_id TEXT,
-            depth INTEGER DEFAULT 0,
-            content TEXT NOT NULL,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
-        )`,
-        `CREATE TABLE IF NOT EXISTS post_reactions (
-            user_id TEXT NOT NULL,
-            post_id TEXT NOT NULL,
-            reaction_type TEXT NOT NULL CHECK (reaction_type IN ('like', 'dislike')),
-            PRIMARY KEY (user_id, post_id),
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
-        )`,
-        `CREATE TABLE IF NOT EXISTS comment_reactions (
-            user_id TEXT NOT NULL,
-            comment_id TEXT NOT NULL,
-            reaction_type TEXT NOT NULL CHECK (reaction_type IN ('like', 'dislike')),
-            PRIMARY KEY (user_id, comment_id),
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
-        )`,
-    }
-    
-    for _, query := range queries {
-        if _, err := DB.Exec(query); err != nil {
-            return err
-        }
-    }
-    
-    // Seed default categories
-    categories := []string{"General", "Technology", "Sports", "Gaming", "Music", "Other"}
-    for _, name := range categories {
-        DB.Exec("INSERT OR IGNORE INTO categories (id, name) VALUES (?, ?)", 
-            uuid.New().String(), name)
-    }
-    
-    return nil
-}
+	if err := db.Ping(); err != nil {
+		log.Fatal(err)
+	}
 
-func Close() error {
-    return DB.Close()
+	if _, err := db.Exec(`
+		PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;
+	`); err != nil {
+		log.Fatal(err)
+	}
+
+	if _, err := db.Exec(`
+		CREATE TABLE IF NOT EXISTS users (
+			id TEXT PRIMARY KEY,
+			email TEXT UNIQUE NOT NULL,
+			username TEXT UNIQUE NOT NULL,
+			role TEXT NOT NULL DEFAULT 'user',
+			password_hash TEXT NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);
+
+		CREATE TABLE IF NOT EXISTS sessions (
+			id TEXT PRIMARY KEY UNIQUE,
+			user_id TEXT NOT NULL UNIQUE,
+			expires_at DATETIME NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+			FOREIGN KEY (user_id) REFERENCES users(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS posts (
+			id TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL,
+			title TEXT NOT NULL,
+			content TEXT NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			
+			FOREIGN KEY (user_id) REFERENCES users(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS comments (
+			id TEXT PRIMARY KEY,
+			post_id TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			parent_id TEXT,
+			depth INT NOT NULL DEFAULT 0,
+			content TEXT NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+			FOREIGN KEY (user_id) REFERENCES users(id),
+			FOREIGN KEY (post_id) REFERENCES posts(id),
+			FOREIGN KEY (parent_id) REFERENCES comments(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS categories (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL UNIQUE
+		);
+
+		CREATE TABLE IF NOT EXISTS post_categories (
+			post_id TEXT NOT NULL,
+			category_id TEXT NOT NULL,
+
+			PRIMARY KEY (post_id, category_id),
+			FOREIGN KEY (post_id) REFERENCES posts(id),
+			FOREIGN KEY (category_id) REFERENCES categories(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS post_reactions (
+			user_id TEXT NOT NULL,
+			post_id TEXT NOT NULL,
+			reaction_type TEXT NOT NULL CHECK(reaction_type IN ('like', 'dislike')),
+
+			PRIMARY KEY (user_id, post_id),
+			FOREIGN KEY (user_id) REFERENCES users(id),
+			FOREIGN KEY (post_id) REFERENCES posts(id)
+		);
+
+		CREATE TABLE IF NOT EXISTS comment_reactions (
+			user_id TEXT NOT NULL,
+			comment_id TEXT NOT NULL,
+			reaction_type TEXT NOT NULL CHECK(reaction_type IN ('like', 'dislike')),
+
+			PRIMARY KEY (user_id, comment_id),
+			FOREIGN KEY (user_id) REFERENCES users(id),
+			FOREIGN KEY (comment_id) REFERENCES comments(id)
+		);
+
+	`); err != nil {
+		log.Fatal(err)
+	}
+
+	return db
 }

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forum</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="/">Forum</a>
+      <nav class="nav">
+        <a href="/posts">Posts</a>
+        {{if .IsAuthenticated}}
+          <a href="/post/new">Create post</a>
+          <a href="/logout">Logout</a>
+        {{else}}
+          <a href="/login">Create post</a>
+          <a href="/login">Login</a>
+          <a href="/register">Register</a>
+        {{end}}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page shell">
+    <section class="hero">
+      <p class="tag">Forum</p>
+      <h1>Talk, share, and keep the thread moving.</h1>
+      <div class="hero-actions">
+        <a class="button button-primary" href="/posts">Open posts</a>
+        {{if .IsAuthenticated}}
+          <a class="button" href="/post/new">Create a post</a>
+        {{else}}
+          <a class="button" href="/login">Create a post</a>
+        {{end}}
+      </div>
+    </section>
+
+    {{if .Posts}}
+      <section class="grid">
+        {{range .Posts}}
+          <article class="post-card">
+            <div class="meta">
+              <span>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span>
+              <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
+            </div>
+            <h2><a href="/post?id={{.ID}}">{{.Title}}</a></h2>
+            <p>{{.Content}}</p>
+          </article>
+        {{end}}
+      </section>
+    {{else}}
+      <section class="empty-state">
+        <h2>No posts yet</h2>
+        {{if .IsAuthenticated}}
+          <div class="actions">
+            <a class="button button-primary" href="/post/new">Create the first post</a>
+          </div>
+        {{else}}
+          <div class="actions">
+            <a class="button button-primary" href="/login">Login to create a post</a>
+          </div>
+        {{end}}
+      </section>
+    {{end}}
+  </main>
+</body>
+</html>

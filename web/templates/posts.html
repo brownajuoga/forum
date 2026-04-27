@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Posts</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="/">Forum</a>
+      <nav class="nav">
+        <a href="/">Home</a>
+        {{if .IsAuthenticated}}
+          <a href="/post/new">Create post</a>
+          <a href="/logout">Logout</a>
+        {{else}}
+          <a href="/login">Create post</a>
+          <a href="/login">Login</a>
+          <a href="/register">Register</a>
+        {{end}}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page shell">
+    <section class="page-head">
+      <h1>Posts</h1>
+    </section>
+
+    {{if .Posts}}
+      <section class="grid">
+        {{range .Posts}}
+          <article class="post-card">
+            <div class="meta">
+              <span>By {{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span>
+              <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
+              <span>{{.LikeCount}} likes</span>
+              <span>{{.DislikeCount}} dislikes</span>
+            </div>
+            <h2><a href="/post?id={{.ID}}">{{.Title}}</a></h2>
+            <p>{{.Content}}</p>
+            {{if .Categories}}
+              <div class="tag-row">
+                {{range .Categories}}
+                  <span class="tag">{{.Name}}</span>
+                {{end}}
+              </div>
+            {{end}}
+          </article>
+        {{end}}
+      </section>
+    {{else}}
+      <section class="empty-state">
+        <h2>No posts yet</h2>
+        {{if .IsAuthenticated}}
+          <div class="actions">
+            <a class="button button-primary" href="/post/new">Create a post</a>
+          </div>
+        {{else}}
+          <div class="actions">
+            <a class="button button-primary" href="/login">Login to create a post</a>
+          </div>
+        {{end}}
+      </section>
+    {{end}}
+  </main>
+</body>
+</html>
