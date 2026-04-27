@@ -67,3 +67,29 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
         ORDER BY c.created_at ASC`
 
 		rows, err := r.db.Query(query, postID.String())
+
+        for rows.Next() {
+        c := &models.Comment{}
+        // Temporary "cups" to catch the text
+        var idStr, postIDStr, userIDStr string
+        var parentIDStr sql.NullString
+
+        // Scan into the temporary strings
+        err := rows.Scan(&idStr, &postIDStr, &userIDStr, &parentIDStr, &c.Content, &c.Depth, &c.CreatedAt)
+        if err != nil {
+            return nil, err
+        }
+
+        // Now move the data from the strings into the actual UUID fields
+        c.ID = uuid.FromStringOrNil(idStr)
+        c.PostID = uuid.FromStringOrNil(postIDStr)
+        c.UserID = uuid.FromStringOrNil(userIDStr)
+        
+        if parentIDStr.Valid {
+            pID := uuid.FromStringOrNil(parentIDStr.String)
+            c.ParentID = &pID
+        }
+        comments = append(comments, c)
+    }
+
+	
