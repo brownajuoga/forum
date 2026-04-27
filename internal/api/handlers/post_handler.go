@@ -6,11 +6,14 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"path/filepath"
 
 	"github.com/gofrs/uuid/v5"
 	authmiddleware "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
+
 )
 
 type PostHandler struct {
@@ -82,8 +85,10 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Post not found", http.StatusNotFound)
 		return
 	}
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "post.html")
 
-	tmpl, err := template.ParseFiles("web/templates/post.html")
+	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
@@ -119,8 +124,9 @@ func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 		return
 	}
-
-	tmpl, err := template.ParseFiles("web/templates/posts.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "posts.html")
+	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
@@ -146,8 +152,9 @@ func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-
-	tmpl, err := template.ParseFiles("web/templates/posts.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "posts.html")
+	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
@@ -173,8 +180,9 @@ func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-
-	tmpl, err := template.ParseFiles("web/templates/posts.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "posts.html")
+	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
@@ -200,8 +208,9 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-
-	tmpl, err := template.ParseFiles("web/templates/posts.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "posts.html")
+	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
@@ -216,7 +225,9 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 
 // Helper: render create post page with an error
 func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Request, errorMsg string) {
-	tmpl, err := template.ParseFiles("web/templates/create_post.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "post.html")
+	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
