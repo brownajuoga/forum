@@ -92,7 +92,7 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
         WHERE parent_id = ?
         ORDER BY created_at ASC`
 
-	rows, err := r.db.Query(query, parentID)
+	rows, err := r.db.Query(query, parentID.String())
 	if err != nil {
 		return nil, err
 	}
