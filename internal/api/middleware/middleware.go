@@ -32,7 +32,6 @@ func RequireAuth(db *sql.DB) func(http.Handler) http.Handler {
 				return
 			}
 
-<<<<<<< HEAD
 			parseUserID, err := uuid.FromString(user_id) // Validate that the user_id from the session is not a valid UUID
 			if err != nil {
 				auth.ClearCookie(w) // Clean up the bad cookie if parsing fails
@@ -41,16 +40,6 @@ func RequireAuth(db *sql.DB) func(http.Handler) http.Handler {
 			}
 
 			ctx := context.WithValue(r.Context(), UserIDKey, parseUserID)
-=======
-			parsedUserID, err := uuid.FromString(user_id)
-			if err != nil {
-				auth.ClearCookie(w)
-				http.Error(w, "Unauthorized", http.StatusUnauthorized)
-				return
-			}
-
-			ctx := context.WithValue(r.Context(), UserIDKey, parsedUserID)
->>>>>>> structure
 			h.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -59,8 +48,4 @@ func RequireAuth(db *sql.DB) func(http.Handler) http.Handler {
 func GetUserID(r *http.Request) (uuid.UUID, bool) {
 	userID, ok := r.Context().Value(UserIDKey).(uuid.UUID)
 	return userID, ok
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> structure
