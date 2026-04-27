@@ -5,10 +5,6 @@ import (
 
     "github.com/gofrs/uuid/v5"
     "learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
-
-	"github.com/gofrs/uuid/v5"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
- feat/comment-system
 )
 
 type SQLiteCommentRepository struct {
