@@ -36,8 +36,8 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 		FROM sessions
 		WHERE id = ?
 	`, id.String()).Scan(
-		&session.ID,
-		&session.UserID,
+		&session_id,
+		&user_id,
 		&session.ExpiresAt,
 		&session.CreatedAt,
 	)
