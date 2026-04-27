@@ -81,7 +81,7 @@ func NewTestUser() *models.User {
 func NewTestSession(user_id uuid.UUID) *models.Session {
 	return &models.Session{
 		ID:        uuid.Must(uuid.NewV4()),
-		UserID:   user_id,
+		UserID:    user_id,
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 	}
 }

@@ -2,8 +2,8 @@ package repositories
 
 import (
 	"database/sql"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"github.com/gofrs/uuid/v5"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 )
 
 type CategoryRepositoryImpl struct {

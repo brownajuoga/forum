@@ -59,10 +59,10 @@ func (f *fakeUserRepo) DeleteUser(id uuid.UUID) error {
 }
 
 type fakeSessionRepo struct {
-	session       *models.Session
-	getErr        error
-	deleteErr     error
-	deletedID     uuid.UUID
+	session   *models.Session
+	getErr    error
+	deleteErr error
+	deletedID uuid.UUID
 }
 
 func (f *fakeSessionRepo) CreateSession(session *models.Session) error {

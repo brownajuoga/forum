@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forum-{{block "title" .}}title{{end}}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="/">Forum</a>
+      <nav class="nav">
+        <a href="/posts">Posts</a>
+        {{if .IsAuthenticated}}
+          <a href="/post/new">Create post</a>
+          <a href="/logout">Logout</a>
+        {{else}}
+          <a href="/login">Create post</a>
+          <a href="/login">Login</a>
+          <a href="/register">Register</a>
+        {{end}}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page shell">
+    {{block "content" .}}{{end}}
+  </main>
+</body>
+</html>

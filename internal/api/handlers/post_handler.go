@@ -2,18 +2,15 @@ package handlers
 
 import (
 	"database/sql"
-	"html/template"
 	"log"
 	"net/http"
 	"strings"
-	"path/filepath"
 
 	"github.com/gofrs/uuid/v5"
-	authmiddleware "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
-
 )
 
 type PostHandler struct {
@@ -42,7 +39,7 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	content := strings.TrimSpace(r.FormValue("content"))
 	categoryStrs := r.Form["categories"]
 
-	userID, ok := authmiddleware.GetUserID(r)
+	userID, ok := middleware.GetUserID(r)
 	if !ok || userID == uuid.Nil {
 		h.renderCreatePostError(w, r, "Unable to identify the logged-in user")
 		return
@@ -84,15 +81,7 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Post not found", http.StatusNotFound)
 		return
-	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "post.html")
-
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
+	}	
 
 	comments, err := h.commentService.GetCommentsForPost(id)
 	if err != nil {
@@ -109,13 +98,13 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		comment.DislikeCount = dislikes
 	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "post", BuildViewData(h.db, r, map[string]interface{}{
 		"Post":         post,
 		"Comments":     comments,
 		"CommentCount": len(comments),
 	})); err != nil {
-		log.Printf("post template execute error %v",err)
-	}
+		log.Printf("post template execute error %v", err)
+	}	
 }
 
 func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
@@ -124,15 +113,8 @@ func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "posts.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
@@ -152,15 +134,8 @@ func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "posts.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
@@ -180,15 +155,8 @@ func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "posts.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
@@ -208,15 +176,8 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "posts.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("posts template execute error: %v", err)
@@ -225,15 +186,8 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 
 // Helper: render create post page with an error
 func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Request, errorMsg string) {
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "post.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
-	currentUserID, hasCurrentUser := authmiddleware.GetUserID(r)
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	currentUserID, hasCurrentUser := middleware.GetUserID(r)
+	if err := utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
 		"Error":          errorMsg,
 		"CurrentUserID":  currentUserID,
 		"HasCurrentUser": hasCurrentUser,
