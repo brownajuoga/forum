@@ -65,3 +65,5 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
         FROM comments c
         WHERE c.post_id = ? AND c.parent_id IS NULL
         ORDER BY c.created_at ASC`
+
+		rows, err := r.db.Query(query, postID.String())
