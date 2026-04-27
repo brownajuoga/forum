@@ -5,10 +5,13 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
+	"path/filepath"
 
 	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/auth"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
+
 )
 
 type AuthHandler struct {
@@ -25,7 +28,9 @@ func NewAuthHandler(authService *services.AuthService, db *sql.DB) *AuthHandler 
 
 // serves the registration form
 func (h *AuthHandler) RegisterPage(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("web/templates/register.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "register.html")
+	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
@@ -84,7 +89,9 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 // serves the login form
 func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("web/templates/login.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "login.html")
+	tmpl, err := template.ParseFiles(path)
 	if err != nil {
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
@@ -135,7 +142,9 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 
 // Helper: render registration error
 func (h *AuthHandler) renderRegisterError(w http.ResponseWriter, errorMsg string) {
-	tmpl, _ := template.ParseFiles("web/templates/register.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "register.html")
+	tmpl, _ := template.ParseFiles(path)
 	data := map[string]interface{}{
 		"Error": errorMsg,
 	}
@@ -144,7 +153,9 @@ func (h *AuthHandler) renderRegisterError(w http.ResponseWriter, errorMsg string
 
 // Helper: render login error
 func (h *AuthHandler) renderLoginError(w http.ResponseWriter, errorMsg string) {
-	tmpl, _ := template.ParseFiles("web/templates/login.html")
+	root, _ := utils.FindModuleRoot()
+	path := filepath.Join(root, "web", "templates", "login.html")
+	tmpl, _ := template.ParseFiles(path)
 	data := map[string]interface{}{
 		"Error": errorMsg,
 	}
