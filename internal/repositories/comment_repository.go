@@ -103,7 +103,7 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
         comments = append(comments, c)
     }
     return comments, nil
-=======
+
 	query := `
         INSERT INTO comments (id, post_id, user_id, parent_id, content, depth, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)`
@@ -170,42 +170,60 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
 		comments = append(comments, c)
 	}
 	return comments, nil
->>>>>>> feat/comment-system
+
 }
 
 
+
 func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error) {
-<<<<<<< HEAD
+
     query := `
         SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at
         FROM comments c
         JOIN users u ON u.id = c.user_id
         WHERE c.parent_id = ?
         ORDER BY c.created_at ASC`
-=======
+
 	query := `
         SELECT id, post_id, user_id, parent_id, content, depth, created_at 
         FROM comments 
         WHERE parent_id = ?
         ORDER BY created_at ASC`
->>>>>>> feat/comment-system
 
+    
+    query := `
+        SELECT c.id, c.post_id, c.user_id, c.parent_id, c.content, c.depth, c.created_at 
+        FROM comments c 
+        WHERE c.parent_id = ?
+        ORDER BY c.created_at ASC`
+
+    
     rows, err := r.db.Query(query, parentID.String())
     if err != nil {
         return nil, err
     }
     defer rows.Close()
 
-<<<<<<< HEAD
     var comments []*models.Comment
     for rows.Next() {
         c := &models.Comment{}
         var idStr, postIDStr, userIDStr, parentIDStr sql.NullString
 
         err := rows.Scan(&idStr, &postIDStr, &userIDStr, &c.AuthorName, &parentIDStr, &c.Content, &c.Depth, &c.CreatedAt)
+    var comments []*models.Comment
+    for rows.Next() {
+        c := &models.Comment{}
+        
+        
+        var idStr, postIDStr, userIDStr, pIDStr string
+
+        
+        err := rows.Scan(&idStr, &postIDStr, &userIDStr, &pIDStr, &c.Content, &c.Depth, &c.CreatedAt)
+
         if err != nil {
             return nil, err
         }
+
 
         // Fix: Use .String field of sql.NullString
         if idStr.Valid {
@@ -237,10 +255,20 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
             c.ParentID = &parentUUID
         }
 
+        
+        c.ID = uuid.FromStringOrNil(idStr)
+        c.PostID = uuid.FromStringOrNil(postIDStr)
+        c.UserID = uuid.FromStringOrNil(userIDStr)
+        
+        finalPID := uuid.FromStringOrNil(pIDStr)
+        c.ParentID = &finalPID
+        
+
+
         comments = append(comments, c)
     }
     return comments, nil
-=======
+
 	var comments []*models.Comment
 	for rows.Next() {
 		c := &models.Comment{}
@@ -251,5 +279,4 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
 		comments = append(comments, c)
 	}
 	return comments, nil
->>>>>>> feat/comment-system
 }
