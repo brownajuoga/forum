@@ -118,16 +118,15 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 	rows, err := r.db.Query(`
 		SELECT 
 			p.id, p.user_id, u.username, p.title, p.content, p.created_at,
-			(SELECT GROUP_CONCAT(DISTINCT c.name SEPARATOR ',') 
-			 FROM categories c 
-			 JOIN post_categories pc ON pc.category_id = c.id 
-			 WHERE pc.post_id = p.id) AS categories_str,
-			(SELECT COUNT(*) FROM post_reactions pr 
-			 WHERE pr.post_id = p.id AND pr.reaction_type = 'like') AS like_count,
-			(SELECT COUNT(*) FROM post_reactions pr 
-			 WHERE pr.post_id = p.id AND pr.reaction_type = 'dislike') AS dislike_count
+			COALESCE(GROUP_CONCAT(DISTINCT c.name), '') AS categories_str,
+			COUNT(CASE WHEN pr.reaction_type = 'like' THEN 1 END) AS like_count,
+			COUNT(CASE WHEN pr.reaction_type = 'dislike' THEN 1 END) AS dislike_count
 		FROM posts p
 		JOIN users u ON u.id = p.user_id
+		LEFT JOIN post_categories pc ON pc.post_id = p.id
+		LEFT JOIN categories c ON c.id = pc.category_id
+		LEFT JOIN post_reactions pr ON pr.post_id = p.id
+		GROUP BY p.id, p.user_id, u.username, p.title, p.content, p.created_at
 		ORDER BY p.created_at DESC
 	`)
 	if err != nil {
@@ -190,17 +189,16 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 	rows, err := r.db.Query(`
 		SELECT 
 			p.id, p.user_id, u.username, p.title, p.content, p.created_at,
-			(SELECT GROUP_CONCAT(DISTINCT c.name SEPARATOR ',') 
-			 FROM categories c 
-			 JOIN post_categories pc ON pc.category_id = c.id 
-			 WHERE pc.post_id = p.id) AS categories_str,
-			(SELECT COUNT(*) FROM post_reactions pr 
-			 WHERE pr.post_id = p.id AND pr.reaction_type = 'like') AS like_count,
-			(SELECT COUNT(*) FROM post_reactions pr 
-			 WHERE pr.post_id = p.id AND pr.reaction_type = 'dislike') AS dislike_count
+			COALESCE(GROUP_CONCAT(DISTINCT c.name), '') AS categories_str,
+			COUNT(CASE WHEN pr.reaction_type = 'like' THEN 1 END) AS like_count,
+			COUNT(CASE WHEN pr.reaction_type = 'dislike' THEN 1 END) AS dislike_count
 		FROM posts p
 		JOIN users u ON u.id = p.user_id
+		LEFT JOIN post_categories pc ON pc.post_id = p.id
+		LEFT JOIN categories c ON c.id = pc.category_id
+		LEFT JOIN post_reactions pr ON pr.post_id = p.id
 		WHERE p.user_id = ?
+		GROUP BY p.id, p.user_id, u.username, p.title, p.content, p.created_at
 		ORDER BY p.created_at DESC
 	`, userID.String())
 	if err != nil {
@@ -212,13 +210,13 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 
 	for rows.Next() {
 		post := &models.Post{}
-		var postID, uid string
+		var postID, userID string
 		var categoriesStr string
 		var likeCount, dislikeCount int
 
 		err := rows.Scan(
 			&postID,
-			&uid,
+			&userID,
 			&post.AuthorName,
 			&post.Title,
 			&post.Content,
@@ -236,7 +234,7 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 			return nil, err
 		}
 
-		post.UserID, err = uuid.FromString(uid)
+		post.UserID, err = uuid.FromString(userID)
 		if err != nil {
 			return nil, err
 		}
@@ -263,18 +261,16 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 	rows, err := r.db.Query(`
 		SELECT 
 			p.id, p.user_id, u.username, p.title, p.content, p.created_at,
-			(SELECT GROUP_CONCAT(DISTINCT c2.name SEPARATOR ',') 
-			 FROM categories c2 
-			 JOIN post_categories pc2 ON pc2.category_id = c2.id 
-			 WHERE pc2.post_id = p.id) AS categories_str,
-			(SELECT COUNT(*) FROM post_reactions pr 
-			 WHERE pr.post_id = p.id AND pr.reaction_type = 'like') AS like_count,
-			(SELECT COUNT(*) FROM post_reactions pr 
-			 WHERE pr.post_id = p.id AND pr.reaction_type = 'dislike') AS dislike_count
+			COALESCE(GROUP_CONCAT(DISTINCT c.name), '') AS categories_str,
+			COUNT(CASE WHEN pr.reaction_type = 'like' THEN 1 END) AS like_count,
+			COUNT(CASE WHEN pr.reaction_type = 'dislike' THEN 1 END) AS dislike_count
 		FROM posts p
 		JOIN users u ON u.id = p.user_id
 		JOIN post_categories pc ON pc.post_id = p.id
+		LEFT JOIN categories c ON c.id = pc.category_id
+		LEFT JOIN post_reactions pr ON pr.post_id = p.id
 		WHERE pc.category_id = ?
+		GROUP BY p.id, p.user_id, u.username, p.title, p.content, p.created_at
 		ORDER BY p.created_at DESC
 	`, categoryID.String())
 	if err != nil {
@@ -337,18 +333,16 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 	rows, err := r.db.Query(`
 		SELECT 
 			p.id, p.user_id, u.username, p.title, p.content, p.created_at,
-			(SELECT GROUP_CONCAT(DISTINCT c.name SEPARATOR ',') 
-			 FROM categories c 
-			 JOIN post_categories pc ON pc.category_id = c.id 
-			 WHERE pc.post_id = p.id) AS categories_str,
-			(SELECT COUNT(*) FROM post_reactions pr 
-			 WHERE pr.post_id = p.id AND pr.reaction_type = 'like') AS like_count,
-			(SELECT COUNT(*) FROM post_reactions pr 
-			 WHERE pr.post_id = p.id AND pr.reaction_type = 'dislike') AS dislike_count
+			COALESCE(GROUP_CONCAT(DISTINCT c.name), '') AS categories_str,
+			COUNT(CASE WHEN pr2.reaction_type = 'like' THEN 1 END) AS like_count,
+			COUNT(CASE WHEN pr2.reaction_type = 'dislike' THEN 1 END) AS dislike_count
 		FROM posts p
 		JOIN users u ON u.id = p.user_id
-		JOIN post_reactions pr ON pr.post_id = p.id
-		WHERE pr.user_id = ? AND pr.reaction_type = 'like'
+		JOIN post_reactions pr ON pr.post_id = p.id AND pr.user_id = ? AND pr.reaction_type = 'like'
+		LEFT JOIN post_categories pc ON pc.post_id = p.id
+		LEFT JOIN categories c ON c.id = pc.category_id
+		LEFT JOIN post_reactions pr2 ON pr2.post_id = p.id
+		GROUP BY p.id, p.user_id, u.username, p.title, p.content, p.created_at
 		ORDER BY p.created_at DESC
 	`, userID.String())
 	if err != nil {
