@@ -85,27 +85,45 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
 }
 
 
+
 func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error) {
-	query := `
-        SELECT id, post_id, user_id, parent_id, content, depth, created_at 
-        FROM comments 
-        WHERE parent_id = ?
-        ORDER BY created_at ASC`
+    
+    query := `
+        SELECT c.id, c.post_id, c.user_id, c.parent_id, c.content, c.depth, c.created_at 
+        FROM comments c 
+        WHERE c.parent_id = ?
+        ORDER BY c.created_at ASC`
 
-	rows, err := r.db.Query(query, parentID.String())
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+    
+    rows, err := r.db.Query(query, parentID.String())
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
 
-	var comments []*models.Comment
-	for rows.Next() {
-		c := &models.Comment{}
-		err := rows.Scan(&c.ID, &c.PostID, &c.UserID, &c.ParentID, &c.Content, &c.Depth, &c.CreatedAt)
-		if err != nil {
-			return nil, err
-		}
-		comments = append(comments, c)
-	}
-	return comments, nil
+    var comments []*models.Comment
+    for rows.Next() {
+        c := &models.Comment{}
+        
+        
+        var idStr, postIDStr, userIDStr, pIDStr string
+
+        
+        err := rows.Scan(&idStr, &postIDStr, &userIDStr, &pIDStr, &c.Content, &c.Depth, &c.CreatedAt)
+        if err != nil {
+            return nil, err
+        }
+
+        
+        c.ID = uuid.FromStringOrNil(idStr)
+        c.PostID = uuid.FromStringOrNil(postIDStr)
+        c.UserID = uuid.FromStringOrNil(userIDStr)
+        
+        finalPID := uuid.FromStringOrNil(pIDStr)
+        c.ParentID = &finalPID
+        
+
+        comments = append(comments, c)
+    }
+    return comments, nil
 }
