@@ -35,3 +35,29 @@ func setupTestDB(t *testing.T) *sql.DB {
 	}
 	return db
 }
+
+	replyID, _ := uuid.NewV4()
+	reply := &models.Comment{
+		ID:       replyID,
+		PostID:   postID,
+		UserID:   userID,
+		ParentID: &commentID, // This links the reply to the first comment
+		Content:  "This is a nested reply",
+	}
+	
+	if err := repo.Create(reply); err != nil {
+		t.Fatalf("Task 4 Failed: Could not create reply: %v", err)
+	}
+
+	replies, err := repo.ListCommentReplies(commentID)
+	if err != nil {
+		t.Fatalf("Task 4 Failed: ListCommentReplies error: %v", err)
+	}
+
+	if len(replies) != 1 {
+		t.Errorf("Task 4 Failed: Expected 1 reply, got %d", len(replies))
+	}
+
+	if replies[0].Content != "This is a nested reply" {
+		t.Errorf("Task 4 Failed: Expected content 'This is a nested reply', got '%s'", replies[0].Content)
+	}
