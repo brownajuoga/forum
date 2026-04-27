@@ -16,6 +16,7 @@ const UserIDKey context_key = "user ID"
 func RequireAuth(db *sql.DB) func(http.Handler) http.Handler {
 	return func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+<<<<<<< HEAD
 
 			// Cookie is missing or cannot be read
 			token, err := auth.GetCookieValue(r)
@@ -45,6 +46,32 @@ func RequireAuth(db *sql.DB) func(http.Handler) http.Handler {
 
 			// All checks passed — attach the user ID to the request context
 			ctx := context.WithValue(r.Context(), UserIDKey, parsedUserID)
+=======
+			
+			// Cookie is missing or invalid, redirect to login page
+			token, err := auth.GetCookieValue(r)
+			if err != nil {
+				http.Redirect(w, r, "/login", http.StatusSeeOther) // Redirect to login page if not authenticated
+				return
+			}
+
+			// Session token is invalid or expired, clear cookie and redirect to login page
+			user_id, err := auth.Validate(db, token)
+			if err != nil {
+				auth.ClearCookie(w) // Clean up the bad cookie if validation fails
+				http.Redirect(w, r, "/login", http.StatusSeeOther) // Redirect to login page instead of showing an error
+				return
+			}
+
+			parseUserID, err := uuid.FromString(user_id) // Validate that the user_id from the session is not a valid UUID
+			if err != nil {
+				auth.ClearCookie(w) // Clean up the bad cookie if parsing fails
+				http.Redirect(w, r, "/login", http.StatusSeeOther) // Redirect to login page instead of showing an error
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), UserIDKey, parseUserID)
+>>>>>>> e7c32bb (refactor(middleware): improve authentication flow and error handling in RequireAuth)
 			h.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -53,4 +80,8 @@ func RequireAuth(db *sql.DB) func(http.Handler) http.Handler {
 func GetUserID(r *http.Request) (uuid.UUID, bool) {
 	userID, ok := r.Context().Value(UserIDKey).(uuid.UUID)
 	return userID, ok
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> e7c32bb (refactor(middleware): improve authentication flow and error handling in RequireAuth)
