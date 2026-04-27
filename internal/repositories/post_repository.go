@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"database/sql"
+	"strings"
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 
@@ -116,7 +117,15 @@ func (r *postRepository) GetPostByID(id uuid.UUID) (*models.Post, error) {
 func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 	rows, err := r.db.Query(`
 		SELECT 
-			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at,
+			(SELECT GROUP_CONCAT(DISTINCT c.name SEPARATOR ',') 
+			 FROM categories c 
+			 JOIN post_categories pc ON pc.category_id = c.id 
+			 WHERE pc.post_id = p.id) AS categories_str,
+			(SELECT COUNT(*) FROM post_reactions pr 
+			 WHERE pr.post_id = p.id AND pr.reaction_type = 'like') AS like_count,
+			(SELECT COUNT(*) FROM post_reactions pr 
+			 WHERE pr.post_id = p.id AND pr.reaction_type = 'dislike') AS dislike_count
 		FROM posts p
 		JOIN users u ON u.id = p.user_id
 		ORDER BY p.created_at DESC
@@ -131,6 +140,8 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 	for rows.Next() {
 		post := &models.Post{}
 		var postID, userID string
+		var categoriesStr string
+		var likeCount, dislikeCount int
 
 		err := rows.Scan(
 			&postID,
@@ -139,6 +150,9 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 			&post.Title,
 			&post.Content,
 			&post.CreatedAt,
+			&categoriesStr,
+			&likeCount,
+			&dislikeCount,
 		)
 		if err != nil {
 			return nil, err
@@ -155,32 +169,16 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 		}
 
 		// Categories
-		catRows, err := r.db.Query(`
-			SELECT c.id, c.name
-			FROM categories c
-			JOIN post_categories pc ON pc.category_id = c.id
-			WHERE pc.post_id = ?
-		`, post.ID.String())
-		if err != nil {
-			return nil, err
-		}
-		for catRows.Next() {
-			var cat models.Category
-			var catID string
-			if err := catRows.Scan(&catID, &cat.Name); err != nil {
-				catRows.Close()
-				return nil, err
+		if categoriesStr != "" {
+			categoryNames := strings.Split(categoriesStr, ",")
+			for _, name := range categoryNames {
+				post.Categories = append(post.Categories, models.Category{Name: name})
 			}
-			cat.ID, _ = uuid.FromString(catID)
-			post.Categories = append(post.Categories, cat)
 		}
-		catRows.Close()
 
 		// Reactions
-		post.LikeCount, post.DislikeCount, err = r.getReactionCounts(post.ID)
-		if err != nil {
-			return nil, err
-		}
+		post.LikeCount = likeCount
+		post.DislikeCount = dislikeCount
 
 		posts = append(posts, post)
 	}
@@ -191,7 +189,15 @@ func (r *postRepository) ListAllPosts() ([]*models.Post, error) {
 func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, error) {
 	rows, err := r.db.Query(`
 		SELECT 
-			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at,
+			(SELECT GROUP_CONCAT(DISTINCT c.name SEPARATOR ',') 
+			 FROM categories c 
+			 JOIN post_categories pc ON pc.category_id = c.id 
+			 WHERE pc.post_id = p.id) AS categories_str,
+			(SELECT COUNT(*) FROM post_reactions pr 
+			 WHERE pr.post_id = p.id AND pr.reaction_type = 'like') AS like_count,
+			(SELECT COUNT(*) FROM post_reactions pr 
+			 WHERE pr.post_id = p.id AND pr.reaction_type = 'dislike') AS dislike_count
 		FROM posts p
 		JOIN users u ON u.id = p.user_id
 		WHERE p.user_id = ?
@@ -207,6 +213,8 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 	for rows.Next() {
 		post := &models.Post{}
 		var postID, uid string
+		var categoriesStr string
+		var likeCount, dislikeCount int
 
 		err := rows.Scan(
 			&postID,
@@ -215,6 +223,9 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 			&post.Title,
 			&post.Content,
 			&post.CreatedAt,
+			&categoriesStr,
+			&likeCount,
+			&dislikeCount,
 		)
 		if err != nil {
 			return nil, err
@@ -224,10 +235,23 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 		if err != nil {
 			return nil, err
 		}
+
 		post.UserID, err = uuid.FromString(uid)
 		if err != nil {
 			return nil, err
 		}
+
+		// Categories
+		if categoriesStr != "" {
+			categoryNames := strings.Split(categoriesStr, ",")
+			for _, name := range categoryNames {
+				post.Categories = append(post.Categories, models.Category{Name: name})
+			}
+		}
+
+		// Reactions
+		post.LikeCount = likeCount
+		post.DislikeCount = dislikeCount
 
 		posts = append(posts, post)
 	}
@@ -238,7 +262,15 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Post, error) {
 	rows, err := r.db.Query(`
 		SELECT 
-			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at,
+			(SELECT GROUP_CONCAT(DISTINCT c2.name SEPARATOR ',') 
+			 FROM categories c2 
+			 JOIN post_categories pc2 ON pc2.category_id = c2.id 
+			 WHERE pc2.post_id = p.id) AS categories_str,
+			(SELECT COUNT(*) FROM post_reactions pr 
+			 WHERE pr.post_id = p.id AND pr.reaction_type = 'like') AS like_count,
+			(SELECT COUNT(*) FROM post_reactions pr 
+			 WHERE pr.post_id = p.id AND pr.reaction_type = 'dislike') AS dislike_count
 		FROM posts p
 		JOIN users u ON u.id = p.user_id
 		JOIN post_categories pc ON pc.post_id = p.id
@@ -255,6 +287,8 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 	for rows.Next() {
 		post := &models.Post{}
 		var postID, userID string
+		var categoriesStr string
+		var likeCount, dislikeCount int
 
 		err := rows.Scan(
 			&postID,
@@ -263,6 +297,9 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 			&post.Title,
 			&post.Content,
 			&post.CreatedAt,
+			&categoriesStr,
+			&likeCount,
+			&dislikeCount,
 		)
 		if err != nil {
 			return nil, err
@@ -272,10 +309,23 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 		if err != nil {
 			return nil, err
 		}
+
 		post.UserID, err = uuid.FromString(userID)
 		if err != nil {
 			return nil, err
 		}
+
+		// Categories
+		if categoriesStr != "" {
+			categoryNames := strings.Split(categoriesStr, ",")
+			for _, name := range categoryNames {
+				post.Categories = append(post.Categories, models.Category{Name: name})
+			}
+		}
+
+		// Reactions
+		post.LikeCount = likeCount
+		post.DislikeCount = dislikeCount
 
 		posts = append(posts, post)
 	}
@@ -286,7 +336,15 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post, error) {
 	rows, err := r.db.Query(`
 		SELECT 
-			p.id, p.user_id, u.username, p.title, p.content, p.created_at
+			p.id, p.user_id, u.username, p.title, p.content, p.created_at,
+			(SELECT GROUP_CONCAT(DISTINCT c.name SEPARATOR ',') 
+			 FROM categories c 
+			 JOIN post_categories pc ON pc.category_id = c.id 
+			 WHERE pc.post_id = p.id) AS categories_str,
+			(SELECT COUNT(*) FROM post_reactions pr 
+			 WHERE pr.post_id = p.id AND pr.reaction_type = 'like') AS like_count,
+			(SELECT COUNT(*) FROM post_reactions pr 
+			 WHERE pr.post_id = p.id AND pr.reaction_type = 'dislike') AS dislike_count
 		FROM posts p
 		JOIN users u ON u.id = p.user_id
 		JOIN post_reactions pr ON pr.post_id = p.id
@@ -303,6 +361,8 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 	for rows.Next() {
 		post := &models.Post{}
 		var postID, uid string
+		var categoriesStr string
+		var likeCount, dislikeCount int
 
 		err := rows.Scan(
 			&postID,
@@ -311,6 +371,9 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 			&post.Title,
 			&post.Content,
 			&post.CreatedAt,
+			&categoriesStr,
+			&likeCount,
+			&dislikeCount,
 		)
 		if err != nil {
 			return nil, err
@@ -320,10 +383,23 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 		if err != nil {
 			return nil, err
 		}
+
 		post.UserID, err = uuid.FromString(uid)
 		if err != nil {
 			return nil, err
 		}
+
+		// Categories
+		if categoriesStr != "" {
+			categoryNames := strings.Split(categoriesStr, ",")
+			for _, name := range categoryNames {
+				post.Categories = append(post.Categories, models.Category{Name: name})
+			}
+		}
+
+		// Reactions
+		post.LikeCount = likeCount
+		post.DislikeCount = dislikeCount
 
 		posts = append(posts, post)
 	}
