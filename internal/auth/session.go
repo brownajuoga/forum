@@ -2,6 +2,7 @@ package auth
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
 	"time"
 
@@ -28,7 +29,9 @@ func Create(db *sql.DB, w http.ResponseWriter, user_id uuid.UUID) error {
 	}
 
 	repo := repositories.NewSessionRepo(db)
-	repo.CreateSession(&new_session)
+	if err := repo.CreateSession(&new_session); err != nil {
+		return err
+	}
 
 	SetCookie(w, new_session.ID, CookieMaxAge)
 	return nil
@@ -59,6 +62,7 @@ func Validate(db *sql.DB, token uuid.UUID) (string, error) {
 		if err := repo.DeleteSession(s.ID); err != nil {
 			return "", err
 		}
+		return "", errors.New("session expired")
 	}
 
 	return s.UserID.String(), nil

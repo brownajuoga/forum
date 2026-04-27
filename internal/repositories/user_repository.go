@@ -2,47 +2,46 @@ package repositories
 
 import (
 	"database/sql"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 
 	"github.com/gofrs/uuid/v5"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 )
 
-type UserRepo struct {
+type userRepository struct {
 	db *sql.DB
 }
 
-func NewUserRepo(db *sql.DB) *UserRepo {
-	return &UserRepo{
-		db: db,
-	}
+func NewUserRepo(db *sql.DB) UserRepository {
+	return &userRepository{db: db}
 }
 
-func (ur *UserRepo) CreateUser(user *models.User) error {
-	_, err := ur.db.Exec(`
-		INSERT INTO users (id, email, username, role, password_hash) VALUES (?,?,?,?,?)
-	`, user.ID.String(), user.Email, user.UserName, user.Role, user.PassHash)
+func (r *userRepository) CreateUser(user *models.User) error {
+	_, err := r.db.Exec(
+		"INSERT INTO users (id, email, username, role, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+		user.ID.String(),
+		user.Email,
+		user.UserName,
+		user.Role,
+		user.PassHash,
+		user.CreatedAt,
+	)
 	return err
 }
 
-func (ur *UserRepo) GetUserByEmail(email string) (*models.User, error) {
+func (r *userRepository) GetUserByEmail(email string) (*models.User, error) {
 	var user models.User
+	var id string
 
-	err := ur.db.QueryRow(`
-		SELECT 	id,
-				email,
-				username,
-				role,
-				password_hash,
-				created_at
-		FROM users WHERE email = ?
-	`, email).Scan(
-		&user.ID,
-		&user.Email,
-		&user.UserName,
-		&user.Role,
-		&user.PassHash,
-		&user.CreatedAt,
-	)
+	err := r.db.QueryRow(
+		"SELECT id, email, username, role, password_hash, created_at FROM users WHERE email = ?",
+		email,
+	).Scan(&id, &user.Email, &user.UserName, &user.Role, &user.PassHash, &user.CreatedAt)
+	
+	if err != nil {
+		return nil, err
+	}
+
+	user.ID, err = uuid.FromString(id)
 	if err != nil {
 		return nil, err
 	}
@@ -50,25 +49,20 @@ func (ur *UserRepo) GetUserByEmail(email string) (*models.User, error) {
 	return &user, nil
 }
 
-func (ur *UserRepo) GetUserByID(id uuid.UUID) (*models.User, error) {
+func (r *userRepository) GetUserByID(id uuid.UUID) (*models.User, error) {
 	var user models.User
+	var userID string
 
-	err := ur.db.QueryRow(`
-		SELECT 	id,
-				email,
-				username,
-				role,
-				password_hash,
-				created_at
-		FROM users WHERE id = ?
-	`, id).Scan(
-		&user.ID,
-		&user.Email,
-		&user.UserName,
-		&user.Role,
-		&user.PassHash,
-		&user.CreatedAt,
-	)
+	err := r.db.QueryRow(
+		"SELECT id, email, username, role, password_hash, created_at FROM users WHERE id = ?",
+		id.String(),
+	).Scan(&userID, &user.Email, &user.UserName, &user.Role, &user.PassHash, &user.CreatedAt)
+	
+	if err != nil {
+		return nil, err
+	}
+
+	user.ID, err = uuid.FromString(userID)
 	if err != nil {
 		return nil, err
 	}
@@ -76,12 +70,12 @@ func (ur *UserRepo) GetUserByID(id uuid.UUID) (*models.User, error) {
 	return &user, nil
 }
 
-func (ur *UserRepo) DeleteUser(id uuid.UUID) error {
-	err := ur.db.QueryRow(`
+func (r *userRepository) DeleteUser(id uuid.UUID) error {
+	_, err := r.db.Exec(`
 		DELETE FROM users WHERE id = ?
-	`, id)
+	`, id.String())
 	if err != nil {
-		return err.Err()
+		return err
 	}
 	return nil
 }

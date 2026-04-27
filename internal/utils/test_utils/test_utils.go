@@ -29,6 +29,7 @@ func SetupTestDB(t *testing.T) *sql.DB {
 			created_at DATETIME
 		);
 
+<<<<<<< HEAD
 		CREATE TABLE posts (
 			id TEXT PRIMARY KEY,
 			user_id TEXT,
@@ -55,6 +56,15 @@ func SetupTestDB(t *testing.T) *sql.DB {
 			user_id TEXT,
 			reaction_type TEXT
 		);
+=======
+		CREATE TABLE IF NOT EXISTS sessions (
+			id         TEXT PRIMARY KEY UNIQUE,
+			user_id    TEXT NOT NULL UNIQUE,
+			expires_at DATETIME NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			FOREIGN KEY (user_id) REFERENCES users(id)
+		);		
+>>>>>>> structure
 	`)
 	
 	if err != nil {

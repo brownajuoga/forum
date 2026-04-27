@@ -9,11 +9,11 @@ import (
 )
 
 type SessionRepo struct {
-    db *sql.DB
+	db *sql.DB
 }
 
 func NewSessionRepo(db *sql.DB) *SessionRepo {
-    return &SessionRepo{db: db}
+	return &SessionRepo{db: db}
 }
 
 func (sr *SessionRepo) CreateSession(session *models.Session) error {
@@ -27,19 +27,31 @@ func (sr *SessionRepo) CreateSession(session *models.Session) error {
 func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 	var session models.Session
 
+<<<<<<< HEAD
 	var idStr, userIDStr string // Temporary variables to hold raw string values from the database
 
 	// scan id and user_id as strings, then the rest go directly into the session struct
 	err := sr.db.QueryRow(` 
 		SELECT 	id,
+=======
+	var session_id, user_id string
+
+	err := sr.db.QueryRow(`
+		SELECT id,
+>>>>>>> structure
 				user_id,
 				expires_at,
 				created_at
 		FROM sessions
 		WHERE id = ?
 	`, id.String()).Scan(
+<<<<<<< HEAD
 		&idStr ,	// receives the id as a string "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 		&userIDStr,	// receives the user_id as a string "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+=======
+		&session.ID,
+		&session.UserID,
+>>>>>>> structure
 		&session.ExpiresAt,
 		&session.CreatedAt,
 		&session.CreatedAt,
@@ -49,6 +61,7 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 		return nil, err
 	}
 
+<<<<<<< HEAD
 	session.ID, err = uuid.FromString(idStr) // Convert the id string to a uuid.UUID
 	if err != nil {
 		return nil, fmt.Errorf("GetSessionByID: invalid sesssion id %q: %w", idStr, err)
@@ -60,6 +73,18 @@ func (sr *SessionRepo) GetSessionByID(id uuid.UUID) (*models.Session, error) {
 	}
 
 	// Return the session struct with the correctly parsed UUIDs
+=======
+	session.ID, err = uuid.FromString(session_id)
+	if err != nil {
+		return nil, err
+	}
+	
+	session.UserID, err = uuid.FromString(user_id)
+	if err != nil {
+		return nil, err
+	}
+
+>>>>>>> structure
 	return &session, nil
 }
 

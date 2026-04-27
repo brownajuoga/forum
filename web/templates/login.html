@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="/">Forum</a>
+      <nav class="nav">
+        <a href="/">Home</a>
+        <a href="/posts">Posts</a>
+        {{if .IsAuthenticated}}
+          <a href="/logout">Logout</a>
+        {{else}}
+          <a href="/register">Register</a>
+        {{end}}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page shell">
+    <section class="page-head">
+      <h1>Login</h1>
+    </section>
+
+    <section class="panel">
+      {{if .Error}}<div class="alert">{{.Error}}</div>{{end}}
+      <form action="/login/submit" method="post">
+        <label>
+          Email
+          <input type="email" name="email" placeholder="you@example.com" required>
+        </label>
+        <label>
+          Password
+          <input type="password" name="password" placeholder="Your password" required>
+        </label>
+        <div class="actions">
+          <button type="submit">Login</button>
+          <a class="button" href="/register">Create account</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
