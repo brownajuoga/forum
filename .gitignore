@@ -1,3 +1,14 @@
+ HEAD
 *.sqlite
 .devdbrc
-*.sqlite-*
+*.sqlite
+
+# Ignore SQLite database files
+internal/database/*.sqlite
+internal/database/*.sqlite-shm
+internal/database/*.sqlite-wal
+
+# Ignore temporary editor files
+*.swp
+.DS_Store
+>>>>>>> feat/comment-system

@@ -1,0 +1,35 @@
+<div class="comment-section">
+    <h3>Leave a Comment</h3>
+    <form action="/comment/create" method="POST">
+        <input type="hidden" name="post_id" value="{{.Post.ID}}">
+        
+        <textarea name="content" placeholder="What are your thoughts?" required></textarea>
+        <br>
+        <button type="submit">Post Comment</button>
+    </form>
+</div>
+
+<hr>
+<div class="comments-list">
+    {{range .Comments}}
+    <div class="comment-card">
+        <p><strong>User {{.UserID}}</strong> says:</p>
+        <p>{{.Content}}</p>
+        <small>Posted on: {{.CreatedAt.Format "Jan 02, 2006"}}</small>
+    </div>
+    {{else}}
+    <p>No comments yet. Be the first to join the conversation!</p>
+    {{end}}
+</div>
+<hr>
+<div class="comments-list">
+    {{range .Comments}}
+    <div class="comment-card">
+        <p><strong>User {{.UserID}}</strong> says:</p>
+        <p>{{.Content}}</p>
+        <small>Posted on: {{.CreatedAt.Format "Jan 02, 2006"}}</small>
+    </div>
+    {{else}}
+    <p>No comments yet. Be the first to join the conversation!</p>
+    {{end}}
+</div>
