@@ -11,10 +11,15 @@
     <div class="shell">
       <a class="brand" href="/">Forum</a>
       <nav class="nav">
-        <a href="/">Home</a>
-        <a href="/posts">Posts</a>
-        <a href="/logout">Logout</a>
-      </nav>
+  <a href="/">Home</a>
+  <a href="/posts">Posts</a>
+  {{if .IsAuthenticated}}
+    <a href="/logout">Logout</a>
+  {{else}}
+    <a href="/login">Login</a>
+    <a href="/register">Register</a>
+  {{end}}
+</nav>
     </div>
   </header>
 
