@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/handlers"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
+	auth "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 )
@@ -58,7 +58,7 @@ func NewRoutes(db *sql.DB) http.Handler {
 				http.Error(w, "Failed to load categories", http.StatusInternalServerError)
 				return
 			}
-			tmpl, err := template.ParseFiles("web/templates/create_post.html")
+			tmpl, err := template.ParseFiles("/home/sathuku/Desktop/forum/web/templates/create_post.html")
 			if err != nil {
 				http.Error(w, "Template error", http.StatusInternalServerError)
 				return
@@ -97,7 +97,7 @@ func NewRoutes(db *sql.DB) http.Handler {
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 			return
 		}
-		tmpl, err := template.ParseFiles("web/templates/index.html")
+		tmpl, err := template.ParseFiles("/home/sathuku/Desktop/forum/web/templates/index.html")
 		if err != nil {
 			http.Error(w, "Template error", http.StatusInternalServerError)
 			return
