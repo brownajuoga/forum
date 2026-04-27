@@ -4,11 +4,14 @@ import (
 	"database/sql"
 	"html/template"
 	"net/http"
+	"path/filepath"
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/handlers"
 	auth "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
+
 )
 
 func NewRoutes(db *sql.DB) http.Handler {
@@ -58,7 +61,11 @@ func NewRoutes(db *sql.DB) http.Handler {
 				http.Error(w, "Failed to load categories", http.StatusInternalServerError)
 				return
 			}
-			tmpl, err := template.ParseFiles("/home/sathuku/Desktop/forum/web/templates/create_post.html")
+			root, _ := utils.FindModuleRoot()
+			path := filepath.Join(root, "web", "templates", "create_post.html")
+
+
+			tmpl, err := template.ParseFiles(path)
 			if err != nil {
 				http.Error(w, "Template error", http.StatusInternalServerError)
 				return
@@ -97,7 +104,9 @@ func NewRoutes(db *sql.DB) http.Handler {
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 			return
 		}
-		tmpl, err := template.ParseFiles("/home/sathuku/Desktop/forum/web/templates/index.html")
+		root, _ := utils.FindModuleRoot()
+
+		tmpl, err := template.ParseFiles(filepath.Join(root, "web", "templates", "index.html"))
 		if err != nil {
 			http.Error(w, "Template error", http.StatusInternalServerError)
 			return
