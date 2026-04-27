@@ -1,60 +1,48 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Create Post</title>
-  <link rel="stylesheet" href="/static/css/app.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="shell">
-      <a class="brand" href="/">Forum</a>
-      <nav class="nav">
-        <a href="/">Home</a>
-        <a href="/posts">Posts</a>
-        <a href="/logout">Logout</a>
-      </nav>
+{{define "title"}}Create post{{end}} {{define "content"}}
+<section class="page-head">
+  <h1>Create a post</h1>
+</section>
+
+<section class="panel">
+  {{if .Error}}
+  <div class="alert">{{.Error}}</div>
+  {{end}}
+  <form action="/post/new" method="post">
+    {{if .HasCurrentUser}}
+    <div class="info-banner">Signed in as <code>{{.CurrentUserID}}</code></div>
+    {{end}}
+    <label>
+      Title
+      <input
+        type="text"
+        name="title"
+        placeholder="What is this post about?"
+        required
+      />
+    </label>
+    <label>
+      Content
+      <textarea
+        name="content"
+        placeholder="Write the main content here..."
+        required
+      ></textarea>
+    </label>
+    <label> Categories </label>
+    <div class="checkbox-group">
+      {{if .Categories}} {{range .Categories}}
+      <label
+        ><input type="checkbox" name="categories" value="{{.ID}}" />
+        {{.Name}}</label
+      >
+      {{end}} {{else}}
+      <span class="hint">No categories available yet.</span>
+      {{end}}
     </div>
-  </header>
-
-  <main class="page shell">
-    <section class="page-head">
-      <h1>Create a post</h1>
-    </section>
-
-    <section class="panel">
-      {{if .Error}}<div class="alert">{{.Error}}</div>{{end}}
-      <form action="/post/new" method="post">
-        {{if .HasCurrentUser}}
-          <div class="info-banner">Signed in as <code>{{.CurrentUserID}}</code></div>
-        {{end}}
-        <label>
-          Title
-          <input type="text" name="title" placeholder="What is this post about?" required>
-        </label>
-        <label>
-          Content
-          <textarea name="content" placeholder="Write the main content here..." required></textarea>
-        </label>
-        <label>
-          Categories
-        </label>
-        <div class="checkbox-group">
-          {{if .Categories}}
-            {{range .Categories}}
-              <label><input type="checkbox" name="categories" value="{{.ID}}"> {{.Name}}</label>
-            {{end}}
-          {{else}}
-            <span class="hint">No categories available yet.</span>
-          {{end}}
-        </div>
-        <div class="actions">
-          <button type="submit">Publish post</button>
-          <a class="button" href="/posts">Cancel</a>
-        </div>
-      </form>
-    </section>
-  </main>
-</body>
-</html>
+    <div class="actions">
+      <button type="submit">Publish post</button>
+      <a class="button" href="/posts">Cancel</a>
+    </div>
+  </form>
+</section>
+{{end}}

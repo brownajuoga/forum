@@ -1,16 +1,68 @@
 package utils
 
 import (
+	"fmt"
 	"html/template"
 	"net/http"
+	"os"
+	"path/filepath"
 )
 
-func TemplateExecuter(w http.ResponseWriter, r *http.Response, temp string, data any) {
-	tmp, err := template.ParseFiles("base.html", temp)
+func FindModuleRoot() (string, error) {
+	dir, err := os.Getwd()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return "", err
+	}
+
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir, nil
+		}
+
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", fmt.Errorf("module root not found")
+		}
+		dir = parent
+	}
+}
+
+func TemplateExecuter(w http.ResponseWriter, r *http.Request, temp string, data any) error {
+	root, err := FindModuleRoot()
+	if err != nil {
+		return fmt.Errorf("Error getting root, %v\n", err)
+
+	}
+	base := filepath.Join(root, "web", "templates", "base.html")
+	file := filepath.Join(root, "web", "templates", temp+".html")
+	tmp, err := template.ParseFiles(base, file)
+	if err != nil {
+		ErrorViewer(w, r, http.StatusInternalServerError, "Template error")
+		return nil
 	}
 
 	tmp.ExecuteTemplate(w, "base.html", data)
+	return nil
+}
+
+func ErrorViewer(w http.ResponseWriter, r *http.Request, code int, msg string) {
+	root, err := FindModuleRoot()
+	if err != nil {
+		fmt.Printf("Error getting root, %v\n", err)
+		return
+	}
+	error_page := filepath.Join(root, "web", "templates", "error.html")
+	tmp, err := template.ParseFiles(error_page)
+	if err != nil {
+		ErrorViewer(w, r, http.StatusInternalServerError, "Error Page failed to load")
+	}
+	type Data struct {
+		Code int
+		Msg  string
+	}
+	data := Data{
+		Code: code,
+		Msg:  msg,
+	}
+	tmp.ExecuteTemplate(w, "error.html", data)
 }

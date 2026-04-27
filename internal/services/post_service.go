@@ -2,9 +2,9 @@ package services
 
 import (
 	"errors"
+	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
-	"github.com/gofrs/uuid/v5"
 )
 
 type PostService struct {

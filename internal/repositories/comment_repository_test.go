@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/gofrs/uuid/v5"
-	_ "github.com/mattn/go-sqlite3" 
+	_ "github.com/mattn/go-sqlite3"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 )
 
@@ -29,7 +29,7 @@ func setupTestDB(t *testing.T) *sql.DB {
 		depth INTEGER,
 		created_at DATETIME
 	);`
-	
+
 	if _, err := db.Exec(schema); err != nil {
 		t.Fatalf("failed to create schema: %v", err)
 	}
@@ -85,7 +85,7 @@ func TestCommentRepository(t *testing.T) {
 		ParentID: &commentID, // Link to first comment
 		Content:  "This is a reply",
 	}
-	
+
 	if err := repo.Create(reply); err != nil {
 		t.Fatalf("Task 4 Failed: Could not create reply: %v", err)
 	}
