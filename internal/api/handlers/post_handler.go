@@ -71,24 +71,25 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) {
-	categoryRepo := repositories.NewCategoryRepository(h.db)
 	if r.URL.Path != "/post/new" {
 		http.NotFound(w, r)
 		return
 	}
 	switch r.Method {
 		case http.MethodGet:
+			var user *models.User
 			currentUserID, hasCurrentUser := middleware.GetUserID(r)
-			categories, err := categoryRepo.ListAllCategories()
-			if err != nil {
-				http.Error(w, "Failed to load categories", http.StatusInternalServerError)
-				return
+
+			if hasCurrentUser && currentUserID != uuid.Nil {
+				userRepo := repositories.NewUserRepo(h.db)
+				user, _ = userRepo.GetUserByID(currentUserID)
 			}
 
 			utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
-				"Categories":     categories,
 				"CurrentUserID":  currentUserID,
 				"HasCurrentUser": hasCurrentUser,
+				"IsAuthenticated": hasCurrentUser,
+				"Username":       user.UserName,
 			}))
 		case http.MethodPost:
 			h.CreatePost(w, r)
