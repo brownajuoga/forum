@@ -80,7 +80,38 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
 	return comments, nil
 }
 
-// Task 4: List replies for a specific comment
+// Task 4: Get a single comment by ID
+func (r *SQLiteCommentRepository) GetCommentByID(id uuid.UUID) (*models.Comment, error) {
+	query := `
+        SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at
+        FROM comments c
+        JOIN users u ON u.id = c.user_id
+        WHERE c.id = ?`
+
+	c := &models.Comment{}
+	var idStr, postIDStr, userIDStr string
+	var parentIDStr sql.NullString
+
+	err := r.db.QueryRow(query, id.String()).Scan(
+		&idStr, &postIDStr, &userIDStr, &c.AuthorName, &parentIDStr, &c.Content, &c.Depth, &c.CreatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	c.ID = uuid.FromStringOrNil(idStr)
+	c.PostID = uuid.FromStringOrNil(postIDStr)
+	c.UserID = uuid.FromStringOrNil(userIDStr)
+
+	if parentIDStr.Valid {
+		pID := uuid.FromStringOrNil(parentIDStr.String)
+		c.ParentID = &pID
+	}
+
+	return c, nil
+}
+
+// Task 5: List replies for a specific comment
 func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error) {
 	query := `
         SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at 
