@@ -2,14 +2,19 @@
 
 A web forum built with Go and SQLite. Users can register, create posts, comment, and react with likes and dislikes.
 
-## Features
+### Features
 
-- User registration and login with session-based authentication
-- Create posts with one or more categories
-- Nested comments (threaded replies)
-- Like and dislike posts and comments
-- Filter posts by category, your own posts, or posts you've liked
-- Dockerized for easy setup
+- ✅ User registration and login with session-based authentication
+- ✅ Password encryption using bcrypt
+- ✅ Create posts with multiple category support
+- ✅ Comment on posts
+- ✅ Like and dislike posts and comments
+- ✅ Filter posts by category
+- ✅ Filter posts by user's own posts
+- ✅ Filter posts by liked posts
+- ✅ Session management with cookies
+- ✅ Responsive modern UI
+- ✅ Docker support for easy deployment
 
 ## Tech Stack
 
@@ -81,7 +86,7 @@ A web forum built with Go and SQLite. Users can register, create posts, comment,
 
 - Go 1.21+
 - GCC (required for `go-sqlite3` CGO compilation)
-- Docker (optional)
+- Docker (optional, for containerized deployment)
 
 ### Run locally
 
@@ -94,35 +99,67 @@ cd forum
 go mod tidy
 
 # Run
-go run main.go
+go run cmd/server/main.go
 ```
 
 The server starts at `http://localhost:8080`.
 
 ### Run with Docker
 
+# Build and start the container
+docker-compose up --build
+
+# Stop the container
+docker-compose down
+
+# Stop and remove data volume
+docker-compose down -v
+
+## Run with Docker (without compose)
 ```bash
 docker build -t forum .
 docker run -p 8080:8080 forum
 ```
 
-## Routes
+## Routes/API Endpoints
 
-| Method | Path | Description | Auth required |
-|--------|------|-------------|---------------|
-| GET | `/` | Homepage — post list with filters | No |
-| GET | `/register` | Registration form | No |
-| POST | `/register` | Handle registration | No |
-| GET | `/login` | Login form | No |
-| POST | `/login` | Handle login | No |
-| POST | `/logout` | Clear session and redirect | Yes |
-| GET | `/post/new` | Create post form | Yes |
-| POST | `/post/new` | Submit new post | Yes |
-| GET | `/post/{id}` | Single post with comments | No |
-| POST | `/post/{id}/comment` | Submit a comment or reply | Yes |
-| POST | `/reaction/post` | Like or dislike a post | Yes |
-| POST | `/reaction/comment` | Like or dislike a comment | Yes |
-| GET | `/static/` | Serves CSS, JS, and assets | No |
+Method	Path	Description	Auth Required
+GET	/	Homepage — post list	No
+GET	/register	Registration form	No
+POST	/register/submit	Handle registration	No
+GET	/login	Login form	No
+POST	/login/submit	Handle login	No
+POST	/logout	Clear session and logout	Yes
+GET	/post/new	Create post form	Yes
+POST	/post/new	Submit new post	Yes
+GET	/post	Single post with comments	No
+GET	/posts	List all posts	No
+GET	/posts/user	Filter posts by user	Yes
+GET	/posts/category	Filter posts by category	No
+GET	/posts/liked	Filter posts liked by user	Yes
+POST	/post/comment	Submit comment	Yes
+POST	/reaction/post	Like/dislike a post	Yes
+POST	/reaction/comment	Like/dislike a comment	Yes
+GET	/health	Health check endpoint	No
+GET	/static/*	Serve static files	No
+
+### Testing
+# Run all tests
+go test ./...
+
+# Run specific package tests
+go test ./tests/repo_tests/...
+go test ./tests/service_tests/...
+go test ./tests/handler_tests/...
+
+
+### Docker Commands
+Command	Description
+docker-compose up --build	Build and start containers
+docker-compose down	Stop containers
+docker-compose down -v	Stop and remove volumes
+docker-compose logs -f	View live logs
+docker exec -it forum-app sh	Enter container shell
 
 ## Team
 
