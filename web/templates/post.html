@@ -106,6 +106,14 @@
                     <input type="hidden" name="reaction_type" value="dislike">
                     <button type="submit" class="reaction-button alt">Dislike {{.DislikeCount}}</button>
                   </form>
+
+                  {{if eq .UserID $.CurrentUserID}}
+                    <form action="/comment/delete" method="post" class="reaction-form" onsubmit="return confirm('Delete this comment and all its replies?');">
+                      <input type="hidden" name="comment_id" value="{{.ID}}">
+                      <button type="submit" class="reaction-button" style="color: #e74c3c; border-color: #e74c3c;">Delete</button>
+                    </form>
+                  {{end}}
+
                 {{else}}
                   <div class="reaction-guest">
                     <a class="button" href="/login">Login to react</a>
