@@ -1,49 +1,14 @@
-# Git
 .git
 .gitignore
-
-# Documentation
 README.md
 docs/
-ERD.md
-
-# Tests
 tests/
-*_test.go
-
-# Development files
+*.md
 *.log
-*.tmp
-*.swp
-*.swo
-*~
-
-# IDE
+*.db
+*.sqlite*
+.DS_Store
 .vscode/
 .idea/
-*.iml
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Build artifacts
-forum
-*.exe
-*.dll
-*.so
-*.dylib
-
-# Database 
-*.db
-*.sqlite
-*.sqlite-shm
-*.sqlite-wal
-
-# Docker
 Dockerfile
 docker-compose.yml
-.dockerignore
-
-# Go
-vendor/
