@@ -24,7 +24,8 @@
         <span class="author">{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</span>
         <span class="dot">&middot;</span>
         <span>{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
-        {{if .LikeCount}}<span class="dot">&middot;</span><span>{{.LikeCount}} likes</span>{{end}}
+        <span class="dot">&middot;</span><span>&#9650; {{.LikeCount}}</span>
+        <span class="dot">&middot;</span><span>&#9660; {{.DislikeCount}}</span>
       </div>
 
       <h2 class="post-title">
