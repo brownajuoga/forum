@@ -1,88 +1,111 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Post.Title}} - Forum</title>
-    <link rel="stylesheet" href="/static/css/style.css">
-</head>
-<body>
-    <header>
-        <nav>
-            <a href="/">Home</a>
-            {{if .IsAuthenticated}}
-                <span>Logged in as: {{.CurrentUserID}}</span>
-                <a href="/logout">Logout</a>
-            {{else}}
-                <a href="/login">Login</a>
-            {{end}}
-        </nav>
-    </header>
+{{define "title"}}{{.Post.Title}}{{end}}
+{{define "content"}}
 
-    <main class="shell">
-        <article class="post-card">
-            <h1>{{.Post.Title}}</h1>
-            <p>{{.Post.Content}}</p>
-            <div class="meta">By {{.Post.AuthorName}} on {{.Post.CreatedAt.Format "Jan 02, 2006"}}</div>
-        </article>
+<article class="post-card post-card--full">
+  <div class="post-body">
+    <div class="post-meta">
+      <span class="author">{{if .Post.AuthorName}}{{.Post.AuthorName}}{{else}}Unknown author{{end}}</span>
+      <span class="dot">&middot;</span>
+      <span>{{.Post.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
+    </div>
 
-        <hr>
+    <h1 class="post-title post-title--large">{{.Post.Title}}</h1>
 
-        <section class="comments-section">
-            <h2>Comments ({{.CommentCount}})</h2>
+    <p class="post-content">{{.Post.Content}}</p>
 
-            {{if .IsAuthenticated}}
-                <form action="/post/comment" method="POST" class="comment-form">
-                    <input type="hidden" name="post_id" value="{{.Post.ID}}">
-                    <textarea name="content" placeholder="Write a comment..." required></textarea>
-                    <button type="submit">Post Comment</button>
-                </form>
-            {{end}}
+    {{if .Post.Categories}}
+    <div class="tag-row">
+      {{range .Post.Categories}}
+      <a class="tag" href="/posts/category?category_id={{.ID}}">{{.Name}}</a>
+      {{end}}
+    </div>
+    {{end}}
 
-            <div class="comment-list">
-                {{range .Comments}}
-                    <div class="comment-card" style="margin-left: {{multiply .Depth 20}}px; border-left: 2px solid #ccc; padding-left: 10px;">
-                        <div class="comment-meta">
-                            <strong>{{.AuthorName}}</strong> · {{.CreatedAt.Format "Jan 02, 15:04"}}
-                        </div>
-                        <p>{{.Content}}</p>
+    <div class="reaction-strip">
+      {{if .IsAuthenticated}}
+      <form action="/reaction/post" method="post" class="reaction-form">
+        <input type="hidden" name="post_id" value="{{.Post.ID}}" />
+        <input type="hidden" name="reaction_type" value="like" />
+        <button type="submit" class="reaction-button reaction-button--like">
+          &#9650; Like &nbsp;<span class="reaction-count">{{.Post.LikeCount}}</span>
+        </button>
+      </form>
+      <form action="/reaction/post" method="post" class="reaction-form">
+        <input type="hidden" name="post_id" value="{{.Post.ID}}" />
+        <input type="hidden" name="reaction_type" value="dislike" />
+        <button type="submit" class="reaction-button reaction-button--dislike">
+          &#9660; Dislike &nbsp;<span class="reaction-count">{{.Post.DislikeCount}}</span>
+        </button>
+      </form>
+      {{else}}
+      <a class="button" href="/login">Login to react</a>
+      {{end}}
+    </div>
+  </div>
+</article>
 
-                        <div class="comment-actions" style="display: flex; gap: 10px; align-items: center;">
-                            {{if $.IsAuthenticated}}
-                                <button onclick="toggleReplyForm('{{.ID}}')" class="btn-link">Reply</button>
+<section class="comments-shell">
+  <div class="section-head">
+    <h2>Comments <span class="comment-count-badge">{{.CommentCount}}</span></h2>
+  </div>
 
-                                {{if eq (printf "%v" .UserID) (printf "%v" $.CurrentUserID)}}
-                                    <form action="/comment/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete this comment and all replies?');">
-                                        <input type="hidden" name="comment_id" value="{{.ID}}">
-                                        <button type="submit" style="color: #ff4d4d; background: none; border: 1px solid #ff4d4d; cursor: pointer; border-radius: 4px; padding: 2px 8px;">
-                                            Delete
-                                        </button>
-                                    </form>
-                                {{end}}
-                            {{end}}
-                        </div>
+  {{if .IsAuthenticated}}
+  <div class="comment-composer panel">
+    <div class="panel-body">
+      <form action="/post/comment" method="post">
+        <input type="hidden" name="post_id" value="{{.Post.ID}}" />
+        <label>
+          Add a comment
+          <textarea name="content" placeholder="Write your comment here..." required></textarea>
+        </label>
+        <div class="actions" style="margin-top: 8px;">
+          <button type="submit">Post comment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {{end}}
 
-                        <div id="reply-form-{{.ID}}" style="display: none; margin-top: 10px;">
-                            <form action="/post/comment" method="POST">
-                                <input type="hidden" name="post_id" value="{{$.Post.ID}}">
-                                <input type="hidden" name="parent_id" value="{{.ID}}">
-                                <textarea name="content" required></textarea>
-                                <button type="submit">Submit Reply</button>
-                            </form>
-                        </div>
-                    </div>
-                {{else}}
-                    <p>No comments yet.</p>
-                {{end}}
-            </div>
-        </section>
-    </main>
+  <div class="comment-list">
+    {{if .Comments}}
+      {{range .Comments}}
+      <article class="comment-card">
+        <div class="comment-meta">
+          <strong>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</strong>
+          <span class="dot">&middot;</span>
+          <span>{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
+        </div>
+        <p class="comment-body">{{.Content}}</p>
+        <div class="reaction-strip reaction-strip--small">
+          {{if $.IsAuthenticated}}
+          <form action="/reaction/comment" method="post" class="reaction-form">
+            <input type="hidden" name="post_id" value="{{$.Post.ID}}" />
+            <input type="hidden" name="comment_id" value="{{.ID}}" />
+            <input type="hidden" name="reaction_type" value="like" />
+            <button type="submit" class="reaction-button reaction-button--like">
+              &#9650; {{.LikeCount}}
+            </button>
+          </form>
+          <form action="/reaction/comment" method="post" class="reaction-form">
+            <input type="hidden" name="post_id" value="{{$.Post.ID}}" />
+            <input type="hidden" name="comment_id" value="{{.ID}}" />
+            <input type="hidden" name="reaction_type" value="dislike" />
+            <button type="submit" class="reaction-button reaction-button--dislike">
+              &#9660; {{.DislikeCount}}
+            </button>
+          </form>
+          {{else}}
+          <a class="button" style="font-size:12px; padding: 4px 10px;" href="/login">Login to react</a>
+          {{end}}
+        </div>
+      </article>
+      {{end}}
+    {{else}}
+    <div class="comment-empty">
+      <p>No comments yet. {{if .IsAuthenticated}}Be the first!{{else}}<a href="/login">Login</a> to comment.{{end}}</p>
+    </div>
+    {{end}}
+  </div>
+</section>
 
-    <script>
-        function toggleReplyForm(commentId) {
-            const form = document.getElementById('reply-form-' + commentId);
-            form.style.display = form.style.display === 'none' ? 'block' : 'none';
-        }
-    </script>
-</body>
-</html>
+{{end}}

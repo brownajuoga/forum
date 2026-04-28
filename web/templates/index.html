@@ -1,7 +1,16 @@
 {{define "title"}}Posts{{end}}
 {{define "content"}}
 
+{{define "title"}}Posts{{end}}
+{{define "content"}}
+
 {{if .Posts}}
+<div class="feed-header">
+  <h1 class="feed-title">Latest Posts</h1>
+  <span class="feed-count">{{len .Posts}} posts</span>
+</div>
+
+<div class="post-feed">
 <div class="feed-header">
   <h1 class="feed-title">Latest Posts</h1>
   <span class="feed-count">{{len .Posts}} posts</span>
@@ -15,8 +24,7 @@
         <span class="author">{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</span>
         <span class="dot">&middot;</span>
         <span>{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
-        <span class="dot">&middot;</span><span>&#9650; {{.LikeCount}}</span>
-        <span class="dot">&middot;</span><span>&#9660; {{.DislikeCount}}</span>
+        {{if .LikeCount}}<span class="dot">&middot;</span><span>{{.LikeCount}} likes</span>{{end}}
       </div>
 
       <h2 class="post-title">
@@ -41,12 +49,18 @@
   {{end}}
 </div>
 
+</div>
+
 {{else}}
+<div class="empty-state">
+  <div class="empty-icon">&#128172;</div>
 <div class="empty-state">
   <div class="empty-icon">&#128172;</div>
   <h2>No posts yet</h2>
   <p>Be the first to start a conversation.</p>
+  <p>Be the first to start a conversation.</p>
   {{if .IsAuthenticated}}
+  <div class="actions" style="justify-content: center; margin-top: 16px;">
   <div class="actions" style="justify-content: center; margin-top: 16px;">
     <a class="button button-primary" href="/post/new">Create the first post</a>
   </div>
@@ -54,9 +68,15 @@
   <div class="actions" style="justify-content: center; margin-top: 16px;">
     <a class="button button-primary" href="/login">Login to post</a>
     <a class="button" href="/register">Register</a>
+  <div class="actions" style="justify-content: center; margin-top: 16px;">
+    <a class="button button-primary" href="/login">Login to post</a>
+    <a class="button" href="/register">Register</a>
   </div>
   {{end}}
 </div>
 {{end}}
+</div>
+{{end}}
 
+{{end}}
 {{end}}
