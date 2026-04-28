@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+	"strings"
 	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
@@ -65,4 +66,26 @@ func (s *PostService) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post, er
 	}
 
 	return s.repo.ListPostsLikedByUser(userID)
+}
+
+// UpdatePost validates the input and updates an existing post.
+// Only the author of the post should be allowed to update it
+func (s *PostService) UpdatePost(post *models.Post) error {
+    if post.ID == uuid.Nil {
+        return errors.New("invalid post id")
+    }
+    if post.UserID == uuid.Nil {
+        return errors.New("user is required")
+    }
+    if strings.TrimSpace(post.Title) == "" {
+        return errors.New("title cannot be empty")
+    }
+    if strings.TrimSpace(post.Content) == "" {
+        return errors.New("content cannot be empty")
+    }
+
+    post.Title = strings.TrimSpace(post.Title)
+    post.Content = strings.TrimSpace(post.Content)
+
+    return s.repo.UpdatePost(post)
 }
