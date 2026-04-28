@@ -123,6 +123,26 @@ func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 		return
 	}
+
+	// Fetch comments for each post and attach to post
+	for _, post := range posts {
+		comments, err := h.commentService.GetCommentsForPost(post.ID)
+		if err != nil {
+			log.Printf("Failed to fetch comments for post %s: %v", post.ID, err)
+			continue
+		}
+		for _, comment := range comments {
+			likes, dislikes, err := h.reactionService.GetCommentReactionCounts(comment.ID)
+			if err != nil {
+				log.Printf("Failed to fetch comment reactions for comment %s: %v", comment.ID, err)
+				continue
+			}
+			comment.LikeCount = likes
+			comment.DislikeCount = dislikes
+		}
+		post.Comments = comments
+	}
+
 	root, _ := utils.FindModuleRoot()
 	path := filepath.Join(root, "web", "templates", "posts.html")
 	tmpl, err := template.ParseFiles(path)
