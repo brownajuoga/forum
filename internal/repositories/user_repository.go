@@ -36,7 +36,7 @@ func (r *userRepository) GetUserByEmail(email string) (*models.User, error) {
 		"SELECT id, email, username, role, password_hash, created_at FROM users WHERE email = ?",
 		email,
 	).Scan(&id, &user.Email, &user.UserName, &user.Role, &user.PassHash, &user.CreatedAt)
-	
+
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (r *userRepository) GetUserByID(id uuid.UUID) (*models.User, error) {
 		"SELECT id, email, username, role, password_hash, created_at FROM users WHERE id = ?",
 		id.String(),
 	).Scan(&userID, &user.Email, &user.UserName, &user.Role, &user.PassHash, &user.CreatedAt)
-	
+
 	if err != nil {
 		return nil, err
 	}

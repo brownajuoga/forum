@@ -5,8 +5,9 @@ import (
 	"strings"
 
 	"github.com/gofrs/uuid/v5"
-	authmiddleware "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
 )
 
 type CommentHandler struct {
@@ -19,12 +20,12 @@ func NewCommentHandler(service *services.CommentService) *CommentHandler {
 
 func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		utils.ErrorViewer(w, r, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
 
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Invalid form", http.StatusBadRequest)
+		utils.ErrorViewer(w, r, http.StatusBadRequest, "Invalid form")
 		return
 	}
 
@@ -37,19 +38,68 @@ func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Req
 
 	postID, err := uuid.FromString(postIDStr)
 	if err != nil {
-		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		utils.ErrorViewer(w, r, http.StatusNotFound, "Invalid post ID")
 		return
 	}
 
-	userID, ok := authmiddleware.GetUserID(r)
+	userID, ok := middleware.GetUserID(r)
 	if !ok || userID == uuid.Nil {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		utils.ErrorViewer(w, r, http.StatusUnauthorized, "Unauthorized")
 		return
 	}
 
 	err = h.service.AddComment(content, postID, userID, nil)
 	if err != nil {
-		http.Error(w, "Failed to create comment", http.StatusInternalServerError)
+		utils.ErrorViewer(w, r, http.StatusInternalServerError, "Failed to create comment")
+		return
+	}
+
+	http.Redirect(w, r, "/post?id="+postIDStr, http.StatusSeeOther)
+}
+
+// CreateReplyHandler handles replies to existing comments
+func (h *CommentHandler) CreateReplyHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.ErrorViewer(w, r, http.StatusMethodNotAllowed, "Method not allowed")
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		utils.ErrorViewer(w, r, http.StatusBadRequest, "Invalid form")
+		return
+	}
+
+	// Extract parentID from form value
+	parentIDStr := strings.TrimSpace(r.FormValue("parentID"))
+	parentID, err := uuid.FromString(parentIDStr)
+	if err != nil {
+		utils.ErrorViewer(w, r, http.StatusBadRequest, "Invalid parent comment ID")
+		return
+	}
+
+	content := strings.TrimSpace(r.FormValue("content"))
+	if content == "" {
+		http.Redirect(w, r, "/post?id="+r.FormValue("post_id"), http.StatusSeeOther)
+		return
+	}
+
+	postIDStr := strings.TrimSpace(r.FormValue("post_id"))
+	postID, err := uuid.FromString(postIDStr)
+	if err != nil {
+		utils.ErrorViewer(w, r, http.StatusBadRequest, "Invalid post ID")
+		return
+	}
+
+	userID, ok := middleware.GetUserID(r)
+	if !ok || userID == uuid.Nil {
+		utils.ErrorViewer(w, r, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
+	// Call service to add reply with parentID
+	err = h.service.AddComment(content, postID, userID, &parentID)
+	if err != nil {
+		utils.ErrorViewer(w, r, http.StatusInternalServerError, "Failed to create reply")
 		return
 	}
 

@@ -1,135 +1,135 @@
 package services
 
 import (
-    "errors"
-    "time"
-    "learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
-    "learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
-    "github.com/gofrs/uuid/v5"
-    "golang.org/x/crypto/bcrypt"
+	"errors"
+	"github.com/gofrs/uuid/v5"
+	"golang.org/x/crypto/bcrypt"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
+	"time"
 )
 
 type AuthService struct {
-    userRepo    repositories.UserRepository
-    sessionRepo repositories.SessionRepository
+	userRepo    repositories.UserRepository
+	sessionRepo repositories.SessionRepository
 }
 
 func NewAuthService(userRepo repositories.UserRepository, sessionRepo repositories.SessionRepository) *AuthService {
-    // Add nil checks
-    if userRepo == nil {
-        panic("userRepo cannot be nil")
-    }
-    if sessionRepo == nil {
-        panic("sessionRepo cannot be nil")
-    }
-    
-    return &AuthService{
-        userRepo:    userRepo,
-        sessionRepo: sessionRepo,
-    }
+	// Add nil checks
+	if userRepo == nil {
+		panic("userRepo cannot be nil")
+	}
+	if sessionRepo == nil {
+		panic("sessionRepo cannot be nil")
+	}
+
+	return &AuthService{
+		userRepo:    userRepo,
+		sessionRepo: sessionRepo,
+	}
 }
 
 // Register a new user
 func (s *AuthService) Register(email, username, password string) (*models.User, error) {
-    // Add safety check
-    if s.userRepo == nil {
-        return nil, errors.New("userRepository not initialized")
-    }
-    
-    // Check if email exists
-    existingUser, err := s.userRepo.GetUserByEmail(email)
-    if err == nil && existingUser != nil {
-        return nil, errors.New("email already registered")
-    }
+	// Add safety check
+	if s.userRepo == nil {
+		return nil, errors.New("userRepository not initialized")
+	}
 
-    // Hash password
-    hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-    if err != nil {
-        return nil, errors.New("failed to hash password")
-    }
+	// Check if email exists
+	existingUser, err := s.userRepo.GetUserByEmail(email)
+	if err == nil && existingUser != nil {
+		return nil, errors.New("email already registered")
+	}
 
-    // Generate user ID
-    userID, err := uuid.NewV4()
-    if err != nil {
-        return nil, errors.New("failed to generate user ID")
-    }
+	// Hash password
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, errors.New("failed to hash password")
+	}
 
-    // Create user
-    user := &models.User{
-        ID:        userID,
-        Email:     email,
-        UserName:  username,
-        Role:      "user",
-        PassHash:  string(hashedPassword),
-        CreatedAt: time.Now(),
-    }
+	// Generate user ID
+	userID, err := uuid.NewV4()
+	if err != nil {
+		return nil, errors.New("failed to generate user ID")
+	}
 
-    err = s.userRepo.CreateUser(user)
-    if err != nil {
-        return nil, errors.New("failed to create user")
-    }
+	// Create user
+	user := &models.User{
+		ID:        userID,
+		Email:     email,
+		UserName:  username,
+		Role:      "user",
+		PassHash:  string(hashedPassword),
+		CreatedAt: time.Now(),
+	}
 
-    return user, nil
+	err = s.userRepo.CreateUser(user)
+	if err != nil {
+		return nil, errors.New("failed to create user")
+	}
+
+	return user, nil
 }
 
 // authenticates a user and creates a session
 func (s *AuthService) Login(email, password string) (*models.User, error) {
-    // Add safety check
-    if s.userRepo == nil {
-        return nil, errors.New("userRepository not initialized")
-    }
-    if s.sessionRepo == nil {
-        return nil, errors.New("sessionRepository not initialized")
-    }
-    
-    // Get user by email
-    user, err := s.userRepo.GetUserByEmail(email)
-    if err != nil || user == nil {
-        return nil, errors.New("invalid email or password")
-    }
+	// Add safety check
+	if s.userRepo == nil {
+		return nil, errors.New("userRepository not initialized")
+	}
+	if s.sessionRepo == nil {
+		return nil, errors.New("sessionRepository not initialized")
+	}
 
-    // Check password
-    err = bcrypt.CompareHashAndPassword([]byte(user.PassHash), []byte(password))
-    if err != nil {
-        return nil, errors.New("invalid email or password")
-    }
+	// Get user by email
+	user, err := s.userRepo.GetUserByEmail(email)
+	if err != nil || user == nil {
+		return nil, errors.New("invalid email or password")
+	}
 
-    return user, nil
+	// Check password
+	err = bcrypt.CompareHashAndPassword([]byte(user.PassHash), []byte(password))
+	if err != nil {
+		return nil, errors.New("invalid email or password")
+	}
+
+	return user, nil
 }
 
 // Deletes a session
 func (s *AuthService) Logout(sessionID uuid.UUID) error {
-    if s.sessionRepo == nil {
-        return errors.New("sessionRepository not initialized")
-    }
-    return s.sessionRepo.DeleteSession(sessionID)
+	if s.sessionRepo == nil {
+		return errors.New("sessionRepository not initialized")
+	}
+	return s.sessionRepo.DeleteSession(sessionID)
 }
 
 // checks if a session is valid
 func (s *AuthService) ValidateSession(sessionID uuid.UUID) (*models.Session, error) {
-    if s.sessionRepo == nil {
-        return nil, errors.New("sessionRepository not initialized")
-    }
-    
-    session, err := s.sessionRepo.GetSessionByID(sessionID)
-    if err != nil {
-        return nil, errors.New("invalid session")
-    }
-    if session == nil {
-        return nil, errors.New("session not found")
-    }
+	if s.sessionRepo == nil {
+		return nil, errors.New("sessionRepository not initialized")
+	}
 
-    if session.ExpiresAt.Before(time.Now()) {
-        s.sessionRepo.DeleteSession(sessionID)
-        return nil, errors.New("session expired")
-    }
+	session, err := s.sessionRepo.GetSessionByID(sessionID)
+	if err != nil {
+		return nil, errors.New("invalid session")
+	}
+	if session == nil {
+		return nil, errors.New("session not found")
+	}
 
-    return session, nil
+	if session.ExpiresAt.Before(time.Now()) {
+		s.sessionRepo.DeleteSession(sessionID)
+		return nil, errors.New("session expired")
+	}
+
+	return session, nil
 }
 
 func (s *AuthService) GetUserByID(userID uuid.UUID) (*models.User, error) {
-    if s.userRepo == nil {
-        return nil, errors.New("userRepository not initialized")
-    }
-    return s.userRepo.GetUserByID(userID)
+	if s.userRepo == nil {
+		return nil, errors.New("userRepository not initialized")
+	}
+	return s.userRepo.GetUserByID(userID)
 }

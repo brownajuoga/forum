@@ -4,16 +4,21 @@ import (
 	"database/sql"
 	"log"
 	"path/filepath"
+    "os"
+
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
 
-
+	"github.com/gofrs/uuid/v5"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 func Connect() *sql.DB {
-	root, _ := utils.FindModuleRoot()
-	dbPath := filepath.Join(root, "internal", "database", "database.sqlite")
-
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		root, _ := utils.FindModuleRoot()
+		dbPath = filepath.Join(root, "internal", "database", "database.sqlite")
+	}
+    
 	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
 		log.Fatal(err)
@@ -110,5 +115,17 @@ func Connect() *sql.DB {
 		log.Fatal(err)
 	}
 
+	createCategories(db)
+
 	return db
+}
+
+func createCategories(db *sql.DB) {
+	categories := []string{"General", "Tech", "Art & culture", "Food", "Travel", "Health & wellness", "Education", "Entertainment", "Sports", "Science"}
+
+	for _, name := range categories {
+		if _, err := db.Exec(`INSERT OR IGNORE INTO categories (id, name) VALUES (?, ?)`, uuid.Must(uuid.NewV4()), name); err != nil {
+			log.Printf("Failed to insert category '%s': %v", name, err)
+		}
+	}
 }

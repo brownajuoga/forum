@@ -14,7 +14,7 @@ import (
 const (
 	CookieName   = "session_id"
 	Session      = 24 * time.Hour
-	CookieMaxAge = 604800
+	CookieMaxAge = 86400
 )
 
 func Create(db *sql.DB, w http.ResponseWriter, user_id uuid.UUID) error {

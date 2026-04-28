@@ -2,18 +2,16 @@ package handlers
 
 import (
 	"database/sql"
-	"html/template"
 	"log"
 	"net/http"
 	"strings"
-	"path/filepath"
 
 	"github.com/gofrs/uuid/v5"
-	authmiddleware "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
+	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
-
 )
 
 type PostHandler struct {
@@ -42,7 +40,7 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	content := strings.TrimSpace(r.FormValue("content"))
 	categoryStrs := r.Form["categories"]
 
-	userID, ok := authmiddleware.GetUserID(r)
+	userID, ok := middleware.GetUserID(r)
 	if !ok || userID == uuid.Nil {
 		h.renderCreatePostError(w, r, "Unable to identify the logged-in user")
 		return
@@ -72,6 +70,34 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/posts", http.StatusSeeOther)
 }
 
+func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/post/new" {
+		http.NotFound(w, r)
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		var user *models.User
+		currentUserID, hasCurrentUser := middleware.GetUserID(r)
+
+		if hasCurrentUser && currentUserID != uuid.Nil {
+			userRepo := repositories.NewUserRepo(h.db)
+			user, _ = userRepo.GetUserByID(currentUserID)
+		}
+
+		utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
+			"CurrentUserID":   currentUserID,
+			"HasCurrentUser":  hasCurrentUser,
+			"IsAuthenticated": hasCurrentUser,
+			"Username":        user.UserName,
+		}))
+	case http.MethodPost:
+		h.CreatePost(w, r)
+	default:
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+	}
+}
+
 func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("id")
 	id, err := uuid.FromString(idStr)
@@ -85,20 +111,44 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Post not found", http.StatusNotFound)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "post.html")
-
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
 	comments, err := h.commentService.GetCommentsForPost(id)
 	if err != nil {
 		http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
 		return
 	}
+
+	// Build nested comment tree up to depth 4 and count total comments
+	var buildTree func(c *models.Comment, currentDepth int) int
+	buildTree = func(c *models.Comment, currentDepth int) int {
+		// Set depth level for this comment (0 for top-level)
+		c.Depth = currentDepth - 1
+
+		// Stop recursing beyond allowed depth (max currentDepth = 5 => max Depth = 4)
+		if currentDepth >= 5 {
+			return 0
+		}
+
+		total := 0
+		replies, err := h.commentService.GetReplies(c.ID)
+		if err != nil {
+			return 0
+		}
+		for _, r := range replies {
+			likes, dislikes, err := h.reactionService.GetCommentReactionCounts(r.ID)
+			if err == nil {
+				r.LikeCount = likes
+				r.DislikeCount = dislikes
+			}
+			childCount := buildTree(r, currentDepth+1) // populate r.Replies and set r.Depth
+			c.Replies = append(c.Replies, r)
+			total++             // count this reply
+			total += childCount // add count of nested replies
+		}
+		return total
+	}
+
+	totalCommentCount := 0
 	for _, comment := range comments {
 		likes, dislikes, err := h.reactionService.GetCommentReactionCounts(comment.ID)
 		if err != nil {
@@ -107,14 +157,33 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		}
 		comment.LikeCount = likes
 		comment.DislikeCount = dislikes
+		totalCommentCount++                        // count this top-level comment
+		totalCommentCount += buildTree(comment, 1) // count all nested replies
 	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	// Determine authentication status
+	data := map[string]interface{}{
 		"Post":         post,
 		"Comments":     comments,
-		"CommentCount": len(comments),
-	})); err != nil {
-		log.Printf("post template execute error %v",err)
+		"CommentCount": totalCommentCount,
+	}
+	BuildViewData(h.db, r, data)
+	isAuth := data["IsAuthenticated"].(bool)
+
+	// Set IsAuthenticated on all comments (including nested replies)
+	var setAuth func(c *models.Comment)
+	setAuth = func(c *models.Comment) {
+		c.IsAuthenticated = isAuth
+		for _, reply := range c.Replies {
+			setAuth(reply)
+		}
+	}
+	for _, comment := range comments {
+		setAuth(comment)
+	}
+
+	if err := utils.TemplateExecuter(w, r, "post", data); err != nil {
+		log.Printf("post template execute error %v", err)
 	}
 }
 
@@ -124,15 +193,8 @@ func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "posts.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
@@ -152,15 +214,8 @@ func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "posts.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
@@ -180,15 +235,8 @@ func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "posts.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
@@ -208,15 +256,8 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error fetching posts", http.StatusInternalServerError)
 		return
 	}
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "posts.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
 
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("posts template execute error: %v", err)
@@ -225,15 +266,8 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 
 // Helper: render create post page with an error
 func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Request, errorMsg string) {
-	root, _ := utils.FindModuleRoot()
-	path := filepath.Join(root, "web", "templates", "post.html")
-	tmpl, err := template.ParseFiles(path)
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
-	currentUserID, hasCurrentUser := authmiddleware.GetUserID(r)
-	if err := tmpl.Execute(w, BuildViewData(h.db, r, map[string]interface{}{
+	currentUserID, hasCurrentUser := middleware.GetUserID(r)
+	if err := utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
 		"Error":          errorMsg,
 		"CurrentUserID":  currentUserID,
 		"HasCurrentUser": hasCurrentUser,

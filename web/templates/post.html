@@ -1,87 +1,134 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Post</title>
-  <link rel="stylesheet" href="/static/css/app.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="shell">
-      <a class="brand" href="/">Forum</a>
-      <nav class="nav">
-        <a href="/posts">Posts</a>
-        {{if .IsAuthenticated}}
-          <a href="/post/new">Create post</a>
-          <a href="/logout">Logout</a>
-        {{else}}
-          <a href="/login">Create post</a>
-          <a href="/login">Login</a>
-          <a href="/register">Register</a>
-        {{end}}
-      </nav>
+{{define "comment"}}
+  <article class="comment-card">
+    <div class="comment-meta">
+      <strong>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</strong>
+      <span class="dot">&middot;</span>
+      <span>{{.CreatedAt.Format "02 Jan 2006 • 15:04"}}</span>
     </div>
-  </header>
-
-  <main class="page shell">
-    <article class="post-card">
-      <div class="meta">
-        <span>By {{if .Post.AuthorName}}{{.Post.AuthorName}}{{else}}Unknown author{{end}}</span>
-        <span>{{.Post.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
-        <span>{{.Post.LikeCount}} likes</span>
-        <span>{{.Post.DislikeCount}} dislikes</span>
+    <p class="comment-body">{{.Content}}</p>
+    
+    {{if .IsAuthenticated}}
+    <div class="comment-actions">
+      <form action="/reaction/comment" method="post" class="reaction-form">
+        <input type="hidden" name="comment_id" value="{{.ID}}" />
+        <input type="hidden" name="post_id" value="{{.PostID}}" />
+        <input type="hidden" name="reaction_type" value="like" />
+        <button type="submit" class="reaction-button reaction-button--like">
+          ▶ Like &nbsp;<span class="reaction-count">{{.LikeCount}}</span>
+        </button>
+      </form>
+      <form action="/reaction/comment" method="post" class="reaction-form">
+        <input type="hidden" name="comment_id" value="{{.ID}}" />
+        <input type="hidden" name="post_id" value="{{.PostID}}" />
+        <input type="hidden" name="reaction_type" value="dislike" />
+        <button type="submit" class="reaction-button reaction-button--dislike">
+          ◀ Dislike &nbsp;<span class="reaction-count">{{.DislikeCount}}</span>
+        </button>
+      </form>
+    </div>
+    {{end}}
+    {{if and .IsAuthenticated (lt .Depth 4)}}
+    <form action="/comment/reply" method="post" class="comment-reply-form" style="margin-top:8px;">
+      <input type="hidden" name="post_id" value="{{.PostID}}" />
+      <input type="hidden" name="parentID" value="{{.ID}}" />
+      <label>
+        <textarea name="content" placeholder="Write a reply..." required></textarea>
+      </label>
+      <div class="actions" style="margin-top: 8px;">
+        <button type="submit">Reply</button>
       </div>
-      <h1>{{.Post.Title}}</h1>
-      <p>{{.Post.Content}}</p>
-      {{if .Post.Categories}}
-        <div class="tag-row">
-          {{range .Post.Categories}}
-            <span class="tag">{{.Name}}</span>
-          {{end}}
-        </div>
+    </form>
+    {{end}}
+    
+    <div class="replies depth-{{.Depth}}">
+      {{range .Replies}}
+        {{template "comment" .}}
       {{end}}
-      <div class="reaction-strip">
-        {{if .IsAuthenticated}}
-          <form action="/reaction/post" method="post" class="reaction-form">
-            <input type="hidden" name="post_id" value="{{.Post.ID}}">
-            <input type="hidden" name="reaction_type" value="like">
-            <button type="submit" class="reaction-button">Like {{.Post.LikeCount}}</button>
-          </form>
-          <form action="/reaction/post" method="post" class="reaction-form">
-            <input type="hidden" name="post_id" value="{{.Post.ID}}">
-            <input type="hidden" name="reaction_type" value="dislike">
-            <button type="submit" class="reaction-button alt">Dislike {{.Post.DislikeCount}}</button>
-          </form>
-        {{else}}
-          <div class="reaction-guest">
-            <a class="button" href="/login">Login to react</a>
-          </div>
-        {{end}}
-      </div>
-    </article>
+    </div>
+  </article>
+{{end}}
 
-    <section class="panel comments-shell">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Comments</p>
-          <h2>Comments</h2>
-        </div>
-        <span class="comment-count">{{.CommentCount}} comments</span>
-      </div>
+{{define "title"}}{{.Post.Title}}{{end}}
+{{define "content"}}
+<article class="post-card post-card--full">
+  <div class="post-body">
+    <div class="post-meta">
+      <span class="author">{{if .Post.AuthorName}}{{.Post.AuthorName}}{{else}}Unknown author{{end}}</span>
+      <span class="dot">&middot;</span>
+      <span>{{.Post.CreatedAt.Format "02 Jan 2006 • 15:04"}}</span>
+    </div>
 
+    <h1 class="post-title post-title--large">{{.Post.Title}}</h1>
+
+    <p class="post-content">{{.Post.Content}}</p>
+
+    {{if .Post.Categories}}
+    <div class="tag-row">
+      {{range .Post.Categories}}
+      <a class="tag" href="/posts/category?category_id={{.ID}}">{{.Name}}</a>
+      {{end}}
+    </div>
+    {{end}}
+
+    <div class="reaction-strip">
       {{if .IsAuthenticated}}
-        <form class="comment-composer" action="/post/comment" method="post">
-          <input type="hidden" name="post_id" value="{{.Post.ID}}">
-          <label>
-            Add a comment
-            <textarea name="content" placeholder="Write your comment here..." required></textarea>
-          </label>
-          <div class="actions">
-            <button type="submit">Post comment</button>
-          </div>
-        </form>
+      <form action="/reaction/post" method="post" class="reaction-form">
+        <input type="hidden" name="post_id" value="{{.Post.ID}}" />
+        <input type="hidden" name="reaction_type" value="like" />
+        <button type="submit" class="reaction-button reaction-button--like">
+          ▶ Like &nbsp;<span class="reaction-count">{{.Post.LikeCount}}</span>
+        </button>
+      </form>
+      <form action="/reaction/post" method="post" class="reaction-form">
+        <input type="hidden" name="post_id" value="{{.Post.ID}}" />
+        <input type="hidden" name="reaction_type" value="dislike" />
+        <button type="submit" class="reaction-button reaction-button--dislike">
+          ◀ Dislike &nbsp;<span class="reaction-count">{{.Post.DislikeCount}}</span>
+        </button>
+      </form>
+      {{else}}
+      <a class="button" href="/login">Login to react</a>
       {{end}}
+    </div>
+  </div>
+</article>
+
+
+<section class="comments-shell">
+  <div class="section-head">
+    <h2>Comments <span class="comment-count-badge">{{.CommentCount}}</span></h2>
+  </div>
+
+  {{if .IsAuthenticated}}
+  <div class="comment-composer panel">
+    <div class="panel-body">
+      <form action="/post/comment" method="post">
+        <input type="hidden" name="post_id" value="{{.Post.ID}}" />
+        <label>
+          Add a comment
+          <textarea name="content" placeholder="Write your comment here..." required></textarea>
+        </label>
+        <div class="actions" style="margin-top: 8px;">
+          <button type="submit">Post comment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {{end}}
+
+  <div class="comment-list">
+    {{if .Comments}}
+      {{range .Comments}}
+        {{template "comment" .}}
+      {{end}}
+    {{else}}
+      <div class="comment-empty">
+        <p>No comments yet. {{if .IsAuthenticated}}Be the first!{{else}}<a href="/login">Login</a> to comment.{{end}}</p>
+      </div>
+    {{end}}
+  </div>
+</section>
+{{end}}
 
       <div class="comment-list">
         {{if .Comments}}
@@ -132,3 +179,4 @@
   </main>
 </body>
 </html>
+
