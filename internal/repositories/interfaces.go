@@ -29,6 +29,7 @@ type PostRepository interface {
 
 type CommentRepository interface {
 	Create(comment *models.Comment) error
+	GetCommentByID(id uuid.UUID) (*models.Comment, error)
 	ListCommentsByPost(postID uuid.UUID) ([]*models.Comment, error)
 	ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error)
 }
