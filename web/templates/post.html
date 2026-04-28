@@ -6,14 +6,38 @@
       <span>{{.CreatedAt.Format "02 Jan 2006 • 15:04"}}</span>
     </div>
     <p class="comment-body">{{.Content}}</p>
+    
     {{if .IsAuthenticated}}
-      <form action="/comment/reply" method="post" class="comment-reply-form" style="margin-top:8px;">
+    <div class="comment-actions">
+      <form action="/reaction/comment" method="post" class="reaction-form">
+        <input type="hidden" name="comment_id" value="{{.ID}}" />
         <input type="hidden" name="post_id" value="{{.PostID}}" />
-        <input type="hidden" name="parentID" value="{{.ID}}" />
-        <textarea name="content" placeholder="Write a reply..." required></textarea>
-        <button type="submit">Reply</button>
+        <input type="hidden" name="reaction_type" value="like" />
+        <button type="submit" class="reaction-button reaction-button--like">
+          ▶ Like &nbsp;<span class="reaction-count">{{.LikeCount}}</span>
+        </button>
       </form>
+      <form action="/reaction/comment" method="post" class="reaction-form">
+        <input type="hidden" name="comment_id" value="{{.ID}}" />
+        <input type="hidden" name="post_id" value="{{.PostID}}" />
+        <input type="hidden" name="reaction_type" value="dislike" />
+        <button type="submit" class="reaction-button reaction-button--dislike">
+          ◀ Dislike &nbsp;<span class="reaction-count">{{.DislikeCount}}</span>
+        </button>
+      </form>
+    </div>
+    <form action="/comment/reply" method="post" class="comment-reply-form" style="margin-top:8px;">
+      <input type="hidden" name="post_id" value="{{.PostID}}" />
+      <input type="hidden" name="parentID" value="{{.ID}}" />
+      <label>
+        <textarea name="content" placeholder="Write a reply..." required></textarea>
+      </label>
+      <div class="actions" style="margin-top: 8px;">
+        <button type="submit">Reply</button>
+      </div>
+    </form>
     {{end}}
+    
     <div class="replies" style="margin-left: {{mul .Depth 20}}px;">
       {{range .Replies}}
         {{template "comment" .}}
