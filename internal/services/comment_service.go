@@ -17,6 +17,15 @@ func NewCommentService(repo repositories.CommentRepository) *CommentService {
 }
 
 func (s *CommentService) AddComment(content string, postID, userID uuid.UUID, parentID *uuid.UUID) error {
+	depth := 0
+	if parentID != nil {
+		parentComment, err := s.repo.GetCommentByID(*parentID)
+		if err != nil {
+			return err
+		}
+		depth = parentComment.Depth + 1
+	}
+
 	newComment := &models.Comment{
 		ID:        uuid.Must(uuid.NewV4()),
 		PostID:    postID,
@@ -24,11 +33,39 @@ func (s *CommentService) AddComment(content string, postID, userID uuid.UUID, pa
 		ParentID:  parentID,
 		Content:   content,
 		CreatedAt: time.Now(),
-		Depth:     0,
+		Depth:     depth,
 	}
 	return s.repo.Create(newComment)
 }
 
 func (s *CommentService) GetCommentsForPost(postID uuid.UUID) ([]*models.Comment, error) {
-	return s.repo.ListCommentsByPost(postID)
+	// Get all top-level comments
+	topLevel, err := s.repo.ListCommentsByPost(postID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Build the nested comment tree by fetching replies for each comment
+	var buildTree func(comments []*models.Comment) error
+	buildTree = func(comments []*models.Comment) error {
+		for _, comment := range comments {
+			replies, err := s.repo.ListCommentReplies(comment.ID)
+			if err != nil {
+				return err
+			}
+			comment.Replies = replies
+			if len(replies) > 0 {
+				if err := buildTree(replies); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+
+	if err := buildTree(topLevel); err != nil {
+		return nil, err
+	}
+
+	return topLevel, nil
 }
