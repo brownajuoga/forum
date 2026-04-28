@@ -1,51 +1,32 @@
 # Build stage
-FROM golang:1.21-alpine AS builder
+FROM golang:1.25-alpine AS builder
 
-# Install build dependencies
-RUN apk add --no-cache gcc musl-dev sqlite
+# Install build dependencies for CGO
+RUN apk add --no-cache gcc musl-dev sqlite-dev
 
-# Set working directory
 WORKDIR /app
-
-# Copy go mod files first (for dependency caching)
 COPY go.mod go.sum ./
 RUN go mod download
-
-# Copy source code
 COPY . .
 
-RUN CGO_ENABLED=1 GOOS=linux go build -a -installsuffix cgo -o forum ./cmd/server/main.go
+# Enable CGO for SQLite
+RUN CGO_ENABLED=1 go build -o forum ./cmd/server/main.go
 
 # Final stage
-FROM alpine:3.19
+FROM alpine:latest
 
-# Install runtime dependencies
-RUN apk add --no-cache ca-certificates sqlite
+LABEL name="forum" \
+      description="Web forum with Go and SQLite" \
+      maintainers="Aaron Brown" \
+      project="Zone01 Go Curriculum" \
+      language="Golang"
 
-# Create app user
-RUN adduser -D -g '' appuser
+# Install SQLite runtime
+RUN apk add --no-cache sqlite
 
-# Set working directory
+COPY --from=builder /app/forum /app/
+COPY --from=builder /app/web /app/web
+
 WORKDIR /app
-
-# Copy binary from builder
-COPY --from=builder /app/forum .
-
-# Copy web templates and static files
-COPY --from=builder /app/web ./web
-
-# Create data directory with proper permissions
-RUN mkdir -p /app/data && chown -R appuser:appuser /app
-
-# Switch to non-root user
-USER appuser
-
 EXPOSE 8080
-
-# Metadata labels
-LABEL org.opencontainers.image.title="Forum App"
-LABEL org.opencontainers.image.description="Web forum: Go and SQLite"
-LABEL org.opencontainers.image.version="1.0.0"
-
-# Run 
-CMD ["./forum"]
+ENTRYPOINT ["./forum"]
