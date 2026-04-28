@@ -25,6 +25,7 @@ type PostRepository interface {
 	ListPostsByCategory(categoryID uuid.UUID) ([]*models.Post, error)
 	ListPostsByUser(userID uuid.UUID) ([]*models.Post, error)
 	ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post, error)
+	UpdatePost(post *models.Post) error
 }
 
 type CommentRepository interface {
