@@ -26,6 +26,8 @@
         </button>
       </form>
     </div>
+    {{end}}
+    {{if and .IsAuthenticated (lt .Depth 4)}}
     <form action="/comment/reply" method="post" class="comment-reply-form" style="margin-top:8px;">
       <input type="hidden" name="post_id" value="{{.PostID}}" />
       <input type="hidden" name="parentID" value="{{.ID}}" />
@@ -38,7 +40,7 @@
     </form>
     {{end}}
     
-    <div class="replies" style="margin-left: {{mul .Depth 20}}px;">
+    <div class="replies depth-{{.Depth}}">
       {{range .Replies}}
         {{template "comment" .}}
       {{end}}
