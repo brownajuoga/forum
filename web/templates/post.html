@@ -43,12 +43,12 @@
       {{end}}
       <div class="reaction-strip">
         {{if .IsAuthenticated}}
-          <form action="/reaction/post" method="post" class="reaction-form">
+          <form action="/reaction/post" method="post" class="reaction-form" onsubmit="handleReaction(event, this)">
             <input type="hidden" name="post_id" value="{{.Post.ID}}">
             <input type="hidden" name="reaction_type" value="like">
             <button type="submit" class="reaction-button">Like {{.Post.LikeCount}}</button>
           </form>
-          <form action="/reaction/post" method="post" class="reaction-form">
+          <form action="/reaction/post" method="post" class="reaction-form" onsubmit="handleReaction(event, this)">
             <input type="hidden" name="post_id" value="{{.Post.ID}}">
             <input type="hidden" name="reaction_type" value="dislike">
             <button type="submit" class="reaction-button alt">Dislike {{.Post.DislikeCount}}</button>
@@ -86,33 +86,7 @@
       <div class="comment-list">
         {{if .Comments}}
           {{range .Comments}}
-            <article class="comment-card">
-              <div class="meta">
-                <span>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span>
-                <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
-              </div>
-              <p>{{.Content}}</p>
-              <div class="reaction-strip small">
-                {{if $.IsAuthenticated}}
-                  <form action="/reaction/comment" method="post" class="reaction-form">
-                    <input type="hidden" name="post_id" value="{{$.Post.ID}}">
-                    <input type="hidden" name="comment_id" value="{{.ID}}">
-                    <input type="hidden" name="reaction_type" value="like">
-                    <button type="submit" class="reaction-button">Like {{.LikeCount}}</button>
-                  </form>
-                  <form action="/reaction/comment" method="post" class="reaction-form">
-                    <input type="hidden" name="post_id" value="{{$.Post.ID}}">
-                    <input type="hidden" name="comment_id" value="{{.ID}}">
-                    <input type="hidden" name="reaction_type" value="dislike">
-                    <button type="submit" class="reaction-button alt">Dislike {{.DislikeCount}}</button>
-                  </form>
-                {{else}}
-                  <div class="reaction-guest">
-                    <a class="button" href="/login">Login to react</a>
-                  </div>
-                {{end}}
-              </div>
-            </article>
+            {{template "comment" .}}
           {{end}}
         {{else}}
           <article class="comment-card">
@@ -122,5 +96,98 @@
       </div>
     </section>
   </main>
-</body>
-</html>
+
+  {{define "comment"}}
+  <article class="comment-card {{if .Depth}}nested-comment{{end}}">
+    <div class="meta">
+      <span>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span>
+      <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
+    </div>
+    <p>{{.Content}}</p>
+    <div class="reaction-strip small">
+      {{if $.IsAuthenticated}}
+        <form action="/reaction/comment" method="post" class="reaction-form" onsubmit="handleReaction(event, this)">
+          <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+          <input type="hidden" name="comment_id" value="{{.ID}}">
+          <input type="hidden" name="reaction_type" value="like">
+          <button type="submit" class="reaction-button">Like {{.LikeCount}}</button>
+        </form>
+        <form action="/reaction/comment" method="post" class="reaction-form" onsubmit="handleReaction(event, this)">
+          <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+          <input type="hidden" name="comment_id" value="{{.ID}}">
+          <input type="hidden" name="reaction_type" value="dislike">
+          <button type="submit" class="reaction-button alt">Dislike {{.DislikeCount}}</button>
+        </form>
+        <button class="reply-button" onclick="toggleReplyForm('{{.ID}}')">Reply</button>
+      {{else}}
+        <div class="reaction-guest">
+          <a class="button" href="/login">Login to react</a>
+        </div>
+      {{end}}
+    </div>
+
+    {{if $.IsAuthenticated}}
+    <div id="reply-form-{{.ID}}" class="reply-form-container" style="display: none;">
+      <form action="/post/comment" method="post">
+        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+        <input type="hidden" name="parent_id" value="{{.ID}}">
+        <textarea name="content" placeholder="Write your reply..." required></textarea>
+        <div class="actions">
+          <button type="submit">Post reply</button>
+          <button type="button" onclick="toggleReplyForm('{{.ID}}')">Cancel</button>
+        </div>
+      </form>
+    </div>
+    {{end}}
+
+    {{if .Replies}}
+      <div class="replies">
+        {{range .Replies}}
+          {{template "comment" .}}
+        {{end}}
+      </div>
+    {{end}}
+  </article>
+  {{end}}
+
+   <script>
+     function toggleReplyForm(commentId) {
+       var form = document.getElementById('reply-form-' + commentId);
+       if (form.style.display === 'none' || form.style.display === '') {
+         form.style.display = 'block';
+       } else {
+         form.style.display = 'none';
+       }
+     }
+   function handleReaction(event, form) {
+  event.preventDefault();
+  const formData = new FormData(form);
+  const action = form.getAttribute('action');
+  const button = form.querySelector('button[type="submit"]');
+  
+  fetch(action, {
+    method: 'POST',
+    body: formData,
+    credentials: 'same-origin',
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
+    .then(response => {
+      if (!response.ok) throw new Error('Network response was not ok');
+      return response.json();
+    })
+    .then(data => {
+      // Update button text with new counts
+      if (data.likes !== undefined && data.dislikes !== undefined) {
+        const buttonText = button.textContent.trim().split(' ');
+        const reactionType = buttonText[0].toLowerCase();
+        const newCount = data.likes === 0 && reactionType === 'like' ? '' : data.likes;
+        button.textContent = `${buttonText[0]} ${newCount}`;
+      }
+    })
+    .catch(err => console.error('Reaction error:', err));
+}
+</script>
+ </body>
+ </html>
