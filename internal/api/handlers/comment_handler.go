@@ -47,7 +47,18 @@ func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	err = h.service.AddComment(content, postID, userID, nil)
+	var parentID *uuid.UUID
+	parentIDStr := strings.TrimSpace(r.FormValue("parent_id"))
+	if parentIDStr != "" {
+		pid, err := uuid.FromString(parentIDStr)
+		if err != nil {
+			http.Error(w, "Invalid parent comment ID", http.StatusBadRequest)
+			return
+		}
+		parentID = &pid
+	}
+
+	err = h.service.AddComment(content, postID, userID, parentID)
 	if err != nil {
 		http.Error(w, "Failed to create comment", http.StatusInternalServerError)
 		return
