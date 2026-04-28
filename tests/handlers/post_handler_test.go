@@ -19,9 +19,13 @@ func TestCreatePostHandler(t *testing.T) {
 	db := testutils.SetupTestDB(t)
 	defer db.Close()
 
-	repo := repositories.NewPostRepo(db)
-	service := services.NewPostService(repo)
-	handler := handler.NewPostHandler(service)
+	post_repo := repositories.NewPostRepo(db)
+	comment_repo := repositories.NewCommentRepository(db)
+	reaction_repo := repositories.NewReactionRepository(db)
+	post_service := services.NewPostService(post_repo)
+	comment_service := services.NewCommentService(comment_repo) 
+	reaction_service := services.NewReactionService(reaction_repo)
+	handler := handler.NewPostHandler(db, post_service, comment_service, reaction_service)
 
 	post := models.Post{
 		ID:       uuid.Must(uuid.NewV4()),
@@ -57,12 +61,16 @@ func TestGetPostByIDHandler(t *testing.T) {
 	db := testutils.SetupTestDB(t)
 	defer db.Close()
 
-	repo := repositories.NewPostRepo(db)
-	service := services.NewPostService(repo)
-	handler := handler.NewPostHandler(service)
+	post_repo := repositories.NewPostRepo(db)
+	comment_repo := repositories.NewCommentRepository(db)
+	reaction_repo := repositories.NewReactionRepository(db)
+	post_service := services.NewPostService(post_repo)
+	comment_service := services.NewCommentService(comment_repo) 
+	reaction_service := services.NewReactionService(reaction_repo)
+	handler := handler.NewPostHandler(db, post_service, comment_service, reaction_service)
 
 	post := testutils.NewTestPost()
-	_ = service.CreatePost(&post)
+	_ = post_service.CreatePost(&post)
 
 	req, err := http.NewRequest("GET", "/posts/"+post.ID.String(), nil)
 	if err != nil {
@@ -81,16 +89,20 @@ func TestListAllPostsHandler(t *testing.T) {
 	db := testutils.SetupTestDB(t)
 	defer db.Close()
 
-	repo := repositories.NewPostRepo(db)
-	service := services.NewPostService(repo)
-	handler := handler.NewPostHandler(service)
+	post_repo := repositories.NewPostRepo(db)
+	comment_repo := repositories.NewCommentRepository(db)
+	reaction_repo := repositories.NewReactionRepository(db)
+	post_service := services.NewPostService(post_repo)
+	comment_service := services.NewCommentService(comment_repo) 
+	reaction_service := services.NewReactionService(reaction_repo)
+	handler := handler.NewPostHandler(db, post_service, comment_service, reaction_service)
 
 	post1 := testutils.NewTestPost()
 	post2 := testutils.NewTestPost()
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
-	_ = service.CreatePost(&post1)
-	_ = service.CreatePost(&post2)
+	_ = post_service.CreatePost(&post1)
+	_ = post_service.CreatePost(&post2)
 
 	req, err := http.NewRequest("GET", "/posts", nil)
 	if err != nil {
@@ -109,9 +121,13 @@ func TestlistPostsByUserHandler(t *testing.T) {
 	db := testutils.SetupTestDB(t)
 	defer db.Close()
 
-	repo := repositories.NewPostRepo(db)
-	service := services.NewPostService(repo)
-	handler := handler.NewPostHandler(service)
+	post_repo := repositories.NewPostRepo(db)
+	comment_repo := repositories.NewCommentRepository(db)
+	reaction_repo := repositories.NewReactionRepository(db)
+	post_service := services.NewPostService(post_repo)
+	comment_service := services.NewCommentService(comment_repo) 
+	reaction_service := services.NewReactionService(reaction_repo)
+	handler := handler.NewPostHandler(db, post_service, comment_service, reaction_service)
 
 	userID := uuid.Must(uuid.NewV4())
 	post1 := testutils.NewTestPost()
@@ -121,8 +137,8 @@ func TestlistPostsByUserHandler(t *testing.T) {
 	post2.Title = "Second Post"
 	post2.UserID = userID
 
-	_ = service.CreatePost(&post1)
-	_ = service.CreatePost(&post2)
+	_ = post_service.CreatePost(&post1)
+	_ = post_service.CreatePost(&post2)
 
 	req, err := http.NewRequest("GET", "/posts?user_id="+userID.String(), nil)
 	if err != nil {
@@ -141,9 +157,13 @@ func TestListPostsByCategoryHandler(t *testing.T) {
 	db := testutils.SetupTestDB(t)
 	defer db.Close()
 
-	repo := repositories.NewPostRepo(db)
-	service := services.NewPostService(repo)
-	handler := handler.NewPostHandler(service)
+	post_repo := repositories.NewPostRepo(db)
+	comment_repo := repositories.NewCommentRepository(db)
+	reaction_repo := repositories.NewReactionRepository(db)
+	post_service := services.NewPostService(post_repo)
+	comment_service := services.NewCommentService(comment_repo) 
+	reaction_service := services.NewReactionService(reaction_repo)
+	handler := handler.NewPostHandler(db, post_service, comment_service, reaction_service)
 
 	categoryID := uuid.Must(uuid.NewV4())
 	post1 := testutils.NewTestPost()
@@ -153,8 +173,8 @@ func TestListPostsByCategoryHandler(t *testing.T) {
 	post2.Title = "Second Post"
 	post2.Categories = []models.Category{{ID: categoryID}}
 
-	_ = service.CreatePost(&post1)
-	_ = service.CreatePost(&post2)
+	_ = post_service.CreatePost(&post1)
+	_ = post_service.CreatePost(&post2)
 
 	req, err := http.NewRequest("GET", "/posts?category_id="+categoryID.String(), nil)
 	if err != nil {
@@ -173,9 +193,13 @@ func TestListPostsLikedByUserHandler(t *testing.T) {
 	db := testutils.SetupTestDB(t)
 	defer db.Close()
 
-	repo := repositories.NewPostRepo(db)
-	service := services.NewPostService(repo)
-	handler := handler.NewPostHandler(service)
+	post_repo := repositories.NewPostRepo(db)
+	comment_repo := repositories.NewCommentRepository(db)
+	reaction_repo := repositories.NewReactionRepository(db)
+	post_service := services.NewPostService(post_repo)
+	comment_service := services.NewCommentService(comment_repo) 
+	reaction_service := services.NewReactionService(reaction_repo)
+	handler := handler.NewPostHandler(db, post_service, comment_service, reaction_service)
 
 	userID := uuid.Must(uuid.NewV4())
 	post1 := testutils.NewTestPost()
@@ -183,8 +207,8 @@ func TestListPostsLikedByUserHandler(t *testing.T) {
 	post2.ID = uuid.Must(uuid.NewV4())
 	post2.Title = "Second Post"
 
-	_ = service.CreatePost(&post1)
-	_ = service.CreatePost(&post2)
+	_ = post_service.CreatePost(&post1)
+	_ = post_service.CreatePost(&post2)
 
 	req, err := http.NewRequest("GET", "/posts?liked_by="+userID.String(), nil)
 	if err != nil {

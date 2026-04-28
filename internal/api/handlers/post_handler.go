@@ -1,17 +1,12 @@
 package handlers
 
 import (
-<<<<<<< HEAD
 	"database/sql"
 	"log"
-=======
-	"html/template"
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 	"net/http"
 	"strings"
 
 	"github.com/gofrs/uuid/v5"
-<<<<<<< HEAD
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
@@ -28,18 +23,6 @@ type PostHandler struct {
 
 func NewPostHandler(db *sql.DB, service *services.PostService, commentService *services.CommentService, reactionService *services.ReactionService) *PostHandler {
 	return &PostHandler{db: db, service: service, commentService: commentService, reactionService: reactionService}
-=======
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/services"
-)
-
-type PostHandler struct {
-	service *services.PostService
-}
-
-func NewPostHandler(service *services.PostService) *PostHandler {
-	return &PostHandler{service: service}
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 }
 
 func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
@@ -53,29 +36,13 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-<<<<<<< HEAD
-=======
-	userIDStr := strings.TrimSpace(r.FormValue("user_id"))
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 	title := strings.TrimSpace(r.FormValue("title"))
 	content := strings.TrimSpace(r.FormValue("content"))
 	categoryStrs := r.Form["categories"]
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 	userID, ok := middleware.GetUserID(r)
 	if !ok || userID == uuid.Nil {
 		h.renderCreatePostError(w, r, "Unable to identify the logged-in user")
-=======
-	userID, err := uuid.FromString(userIDStr)
-	if err != nil {
-		h.renderCreatePostError(w, "Invalid user ID")
->>>>>>> fc6057d (refactor(repository): update UUID parsing to use FromString method and add likes/dislikes fields to Post model)
-=======
-	userID, err := uuid.Parse(userIDStr)
-	if err != nil {
-		h.renderCreatePostError(w, "Invalid user ID")
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 		return
 	}
 
@@ -87,33 +54,22 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, cat := range categoryStrs {
-<<<<<<< HEAD
 		catID, err := uuid.FromString(cat)
 		if err != nil {
 			h.renderCreatePostError(w, r, "Invalid category ID: "+cat)
-=======
-		catID, err := uuid.Parse(cat)
-		if err != nil {
-			h.renderCreatePostError(w, "Invalid category ID: "+cat)
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 			return
 		}
 		post.Categories = append(post.Categories, models.Category{ID: catID})
 	}
 
 	if err := h.service.CreatePost(post); err != nil {
-<<<<<<< HEAD
 		h.renderCreatePostError(w, r, err.Error())
-=======
-		h.renderCreatePostError(w, err.Error())
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 		return
 	}
 
 	http.Redirect(w, r, "/posts", http.StatusSeeOther)
 }
 
-<<<<<<< HEAD
 func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/post/new" {
 		http.NotFound(w, r)
@@ -145,11 +101,6 @@ func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) 
 func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("id")
 	id, err := uuid.FromString(idStr)
-=======
-func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	id, err := uuid.Parse(idStr)
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 	if err != nil {
 		http.Error(w, "Invalid post ID", http.StatusBadRequest)
 		return
@@ -161,7 +112,6 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-<<<<<<< HEAD
 	comments, err := h.commentService.GetCommentsForPost(id)
 	if err != nil {
 		http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
@@ -231,17 +181,6 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 	if err := utils.TemplateExecuter(w, r, "post", data); err != nil {
 		log.Printf("post template execute error %v", err)
 	}
-=======
-	tmpl, err := template.ParseFiles("web/templates/post.html")
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
-
-	tmpl.Execute(w, map[string]interface{}{
-		"Post": post,
-	})
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 }
 
 func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
@@ -251,32 +190,16 @@ func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-<<<<<<< HEAD
 	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
 	}
-=======
-	tmpl, err := template.ParseFiles("web/templates/posts.html")
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
-
-	tmpl.Execute(w, map[string]interface{}{
-		"Posts": posts,
-	})
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 }
 
 func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("user_id")
-<<<<<<< HEAD
 	userID, err := uuid.FromString(idStr)
-=======
-	userID, err := uuid.Parse(idStr)
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 	if err != nil {
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
 		return
@@ -288,32 +211,16 @@ func (h *PostHandler) ListPostsByUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-<<<<<<< HEAD
 	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
 	}
-=======
-	tmpl, err := template.ParseFiles("web/templates/posts.html")
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
-
-	tmpl.Execute(w, map[string]interface{}{
-		"Posts": posts,
-	})
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 }
 
 func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("category_id")
-<<<<<<< HEAD
 	categoryID, err := uuid.FromString(idStr)
-=======
-	categoryID, err := uuid.Parse(idStr)
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 	if err != nil {
 		http.Error(w, "Invalid category ID", http.StatusBadRequest)
 		return
@@ -325,32 +232,16 @@ func (h *PostHandler) ListPostsByCategory(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-<<<<<<< HEAD
 	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
 		log.Printf("create_post template execute error: %v", err)
 	}
-=======
-	tmpl, err := template.ParseFiles("web/templates/posts.html")
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
-
-	tmpl.Execute(w, map[string]interface{}{
-		"Posts": posts,
-	})
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 }
 
 func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 	idStr := r.URL.Query().Get("user_id")
-<<<<<<< HEAD
 	userID, err := uuid.FromString(idStr)
-=======
-	userID, err := uuid.Parse(idStr)
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)
 	if err != nil {
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
 		return
@@ -362,7 +253,6 @@ func (h *PostHandler) ListLikedPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-<<<<<<< HEAD
 	if err := utils.TemplateExecuter(w, r, "index", BuildViewData(h.db, r, map[string]interface{}{
 		"Posts": posts,
 	})); err != nil {
@@ -381,23 +271,3 @@ func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Reque
 		log.Printf("create_post template execute error: %v", err)
 	}
 }
-=======
-	tmpl, err := template.ParseFiles("web/templates/posts.html")
-	if err != nil {
-		http.Error(w, "Template error", http.StatusInternalServerError)
-		return
-	}
-
-	tmpl.Execute(w, map[string]interface{}{
-		"Posts": posts,
-	})
-}
-
-// Helper: render create post page with an error
-func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, errorMsg string) {
-	tmpl, _ := template.ParseFiles("web/templates/create_post.html")
-	tmpl.Execute(w, map[string]interface{}{
-		"Error": errorMsg,
-	})
-}
->>>>>>> 960f14a (feat(repository): implement PostHandler with CRUD operations for posts)

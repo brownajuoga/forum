@@ -11,4 +11,3 @@ internal/database/*.sqlite-wal
 # Ignore temporary editor files
 *.swp
 .DS_Store
->>>>>>> feat/comment-system
