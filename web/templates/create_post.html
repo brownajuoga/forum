@@ -1,48 +1,52 @@
-{{define "title"}}Create post{{end}} {{define "content"}}
-<section class="page-head">
-  <h1>Create a post</h1>
-</section>
+{{define "title"}}Create Post{{end}}
+{{define "content"}}
 
-<section class="panel">
-  {{if .Error}}
-  <div class="alert">{{.Error}}</div>
-  {{end}}
-  <form action="/post/new" method="post">
-    {{if .HasCurrentUser}}
-    <div class="info-banner">Signed in as <code>{{.CurrentUserID}}</code></div>
+<div class="page-head">
+  <h1>Create a Post</h1>
+  <p>Share something with the community</p>
+</div>
+
+<div class="panel form-panel">
+  <div class="panel-body">
+    {{if .Error}}
+    <div class="alert">{{.Error}}</div>
     {{end}}
-    <label>
-      Title
-      <input
-        type="text"
-        name="title"
-        placeholder="What is this post about?"
-        required
-      />
-    </label>
-    <label>
-      Content
-      <textarea
-        name="content"
-        placeholder="Write the main content here..."
-        required
-      ></textarea>
-    </label>
-    <label> Categories </label>
-    <div class="checkbox-group">
-      {{if .Categories}} {{range .Categories}}
-      <label
-        ><input type="checkbox" name="categories" value="{{.ID}}" />
-        {{.Name}}</label
-      >
-      {{end}} {{else}}
-      <span class="hint">No categories available yet.</span>
+
+    {{if .HasCurrentUser}}
+    <div class="info-banner">Posting as <code>{{.CurrentUserID}}</code></div>
+    {{end}}
+
+    <form action="/post/new" method="post">
+      <label>
+        Title
+        <input type="text" name="title" placeholder="What is this post about?" required />
+      </label>
+
+      <label>
+        Content
+        <textarea name="content" placeholder="Write the main content here..." required></textarea>
+      </label>
+
+      {{if .Categories}}
+      <fieldset class="fieldset-group">
+        <legend>Categories <span class="hint-text">(optional)</span></legend>
+        <div class="checkbox-group">
+          {{range .Categories}}
+          <label class="checkbox-chip">
+            <input type="checkbox" name="categories" value="{{.ID}}" />
+            {{.Name}}
+          </label>
+          {{end}}
+        </div>
+      </fieldset>
       {{end}}
-    </div>
-    <div class="actions">
-      <button type="submit">Publish post</button>
-      <a class="button" href="/posts">Cancel</a>
-    </div>
-  </form>
-</section>
+
+      <div class="actions">
+        <button type="submit" class="button-primary">Publish Post</button>
+        <a class="button" href="/posts">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
 {{end}}

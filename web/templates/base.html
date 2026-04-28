@@ -4,19 +4,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Forum-{{block "title" .}}title{{end}}</title>
+  <title>Forum — {{block "title" .}}Posts{{end}}</title>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
   <header class="topbar">
     <div class="shell">
-      <a class="brand" href="/">Forum</a>
+      <a class="brand" href="/">&#9670; Forum</a>
       <nav class="nav">
         {{if .IsAuthenticated}}
-          <a href="/post/new">Create post</a>
+          <a href="/post/new" class="button-primary">+ New Post</a>
           <a href="/logout">Logout</a>
         {{else}}
-          <a href="/login">Create post</a>
+          <a href="/login" class="button-primary">+ New Post</a>
           <a href="/login">Login</a>
           <a href="/register">Register</a>
         {{end}}
@@ -24,8 +24,76 @@
     </div>
   </header>
 
-  <main class="page shell">
-    {{template "content" .}}{{end}}
+  <aside id="sidebar">
+    <section class="sidebar">
+      <p class="sidebar-label">Browse</p>
+      <ul>
+        <li>
+          <a href="/posts">
+            <span class="sidebar-icon">&#9679;</span> All Posts
+          </a>
+        </li>
+        {{if .IsAuthenticated}}
+        <li>
+          <a href="/posts/user?user_id={{.CurrentUserID}}">
+            <span class="sidebar-icon">&#9679;</span> My Posts
+          </a>
+        </li>
+        <li>
+          <a href="/posts/liked?user_id={{.CurrentUserID}}">
+            <span class="sidebar-icon">&#9679;</span> Liked Posts
+          </a>
+        </li>
+        {{end}}
+      </ul>
+
+      {{if .Categories}}
+      <p class="sidebar-label" style="margin-top: 20px;">Categories</p>
+      <ul>
+        {{range .Categories}}
+        <li>
+          <a href="/posts/category?category_id={{.ID}}">
+            <span class="sidebar-icon">#</span> {{.Name}}
+          </a>
+        </li>
+        {{end}}
+      </ul>
+      {{end}}
+    </section>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="page">
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle filters">
+      &#9776;&nbsp; Filters
+    </button>
+    {{template "content" .}}
   </main>
+
+  <script>
+    var toggle = document.getElementById('sidebarToggle');
+    var overlay = document.getElementById('sidebarOverlay');
+    var aside = document.getElementById('sidebar');
+
+    function openSidebar() {
+      aside.classList.add('sidebar-open');
+      overlay.classList.add('sidebar-open');
+    }
+    function closeSidebar() {
+      aside.classList.remove('sidebar-open');
+      overlay.classList.remove('sidebar-open');
+    }
+
+    if (toggle) {
+      toggle.addEventListener('click', function() {
+        aside.classList.contains('sidebar-open') ? closeSidebar() : openSidebar();
+      });
+    }
+    if (overlay) {
+      overlay.addEventListener('click', closeSidebar);
+    }
+  </script>
 </body>
 </html>
+{{end}}

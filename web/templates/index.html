@@ -1,30 +1,61 @@
-{{define "title"}}Posts{{end}} {{define "content"}}
+{{define "title"}}Posts{{end}}
+{{define "content"}}
+
 {{if .Posts}}
-<section class="grid">
+<div class="feed-header">
+  <h1 class="feed-title">Latest Posts</h1>
+  <span class="feed-count">{{len .Posts}} posts</span>
+</div>
+
+<div class="post-feed">
   {{range .Posts}}
   <article class="post-card">
-    <div class="meta">
-      <span
-        >{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span
-      >
-      <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
+    <div class="post-body">
+      <div class="post-meta">
+        <span class="author">{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</span>
+        <span class="dot">&middot;</span>
+        <span>{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
+        {{if .LikeCount}}<span class="dot">&middot;</span><span>{{.LikeCount}} likes</span>{{end}}
+      </div>
+
+      <h2 class="post-title">
+        <a href="/post?id={{.ID}}">{{.Title}}</a>
+      </h2>
+
+      <p class="post-excerpt">{{.Content}}</p>
+
+      {{if .Categories}}
+      <div class="tag-row">
+        {{range .Categories}}
+        <a class="tag" href="/posts/category?category_id={{.ID}}">{{.Name}}</a>
+        {{end}}
+      </div>
+      {{end}}
+
+      <div class="post-footer">
+        <a class="post-action-link" href="/post?id={{.ID}}">View post &rarr;</a>
+      </div>
     </div>
-    <h2><a href="/post?id={{.ID}}">{{.Title}}</a></h2>
-    <p>{{.Content}}</p>
   </article>
   {{end}}
-</section>
+</div>
+
 {{else}}
-<section class="empty-state">
+<div class="empty-state">
+  <div class="empty-icon">&#128172;</div>
   <h2>No posts yet</h2>
+  <p>Be the first to start a conversation.</p>
   {{if .IsAuthenticated}}
-  <div class="actions">
+  <div class="actions" style="justify-content: center; margin-top: 16px;">
     <a class="button button-primary" href="/post/new">Create the first post</a>
   </div>
   {{else}}
-  <div class="actions">
-    <a class="button button-primary" href="/login">Login to create a post</a>
+  <div class="actions" style="justify-content: center; margin-top: 16px;">
+    <a class="button button-primary" href="/login">Login to post</a>
+    <a class="button" href="/register">Register</a>
   </div>
   {{end}}
-</section>
-{{end}} {{end}}
+</div>
+{{end}}
+
+{{end}}
