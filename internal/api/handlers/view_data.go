@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/auth"
-	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 )
 
 func BuildViewData(db *sql.DB, r *http.Request, data map[string]interface{}) map[string]interface{} {
@@ -17,11 +16,6 @@ func BuildViewData(db *sql.DB, r *http.Request, data map[string]interface{}) map
 
 	if db == nil || r == nil {
 		return data
-	}
-
-	categoryRepo := repositories.NewCategoryRepository(db)
-	if categories, err := categoryRepo.ListAllCategories(); err == nil {
-		data["Categories"] = categories
 	}
 
 	token, err := auth.GetCookieValue(r)
