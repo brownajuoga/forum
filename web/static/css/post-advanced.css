@@ -233,6 +233,57 @@
   font-size: 14px;
   line-height: 1.6;
   color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.comment-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.comment-actions .reaction-form {
+  display: inline;
+}
+
+.comment-reply-button {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  font: 600 12px/1 inherit;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.comment-reply-button:hover {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.comment-reply-form {
+  /* form is block by default; keep it block to allow textarea to fill width */
+}
+
+.comment-reply-form textarea {
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-text);
+  resize: vertical;
+  min-height: 60px;
+}
+
+.comment-reply-form button {
+  margin-top: var(--space-1);
 }
 
 .comment-empty {

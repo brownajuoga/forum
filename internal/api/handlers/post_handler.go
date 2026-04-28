@@ -76,26 +76,26 @@ func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	switch r.Method {
-		case http.MethodGet:
-			var user *models.User
-			currentUserID, hasCurrentUser := middleware.GetUserID(r)
+	case http.MethodGet:
+		var user *models.User
+		currentUserID, hasCurrentUser := middleware.GetUserID(r)
 
-			if hasCurrentUser && currentUserID != uuid.Nil {
-				userRepo := repositories.NewUserRepo(h.db)
-				user, _ = userRepo.GetUserByID(currentUserID)
-			}
-
-			utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
-				"CurrentUserID":  currentUserID,
-				"HasCurrentUser": hasCurrentUser,
-				"IsAuthenticated": hasCurrentUser,
-				"Username":       user.UserName,
-			}))
-		case http.MethodPost:
-			h.CreatePost(w, r)
-		default:
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
+		if hasCurrentUser && currentUserID != uuid.Nil {
+			userRepo := repositories.NewUserRepo(h.db)
+			user, _ = userRepo.GetUserByID(currentUserID)
 		}
+
+		utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
+			"CurrentUserID":   currentUserID,
+			"HasCurrentUser":  hasCurrentUser,
+			"IsAuthenticated": hasCurrentUser,
+			"Username":        user.UserName,
+		}))
+	case http.MethodPost:
+		h.CreatePost(w, r)
+	default:
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+	}
 }
 
 func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
@@ -110,13 +110,41 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Post not found", http.StatusNotFound)
 		return
-	}	
+	}
 
 	comments, err := h.commentService.GetCommentsForPost(id)
 	if err != nil {
 		http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
 		return
 	}
+
+	// Build nested comment tree up to depth 3 and count total comments
+	var buildTree func(c *models.Comment, currentDepth int) int
+	buildTree = func(c *models.Comment, currentDepth int) int {
+		// Allow up to 10 levels of nested comments
+		if currentDepth >= 10 {
+			return 0
+		}
+		total := 0
+		replies, err := h.commentService.GetReplies(c.ID)
+		if err != nil {
+			return 0
+		}
+		for _, r := range replies {
+			likes, dislikes, err := h.reactionService.GetCommentReactionCounts(r.ID)
+			if err == nil {
+				r.LikeCount = likes
+				r.DislikeCount = dislikes
+			}
+			childCount := buildTree(r, currentDepth+1) // populate r.Replies and count descendants
+			c.Replies = append(c.Replies, r)
+			total++             // count this reply
+			total += childCount // add count of nested replies
+		}
+		return total
+	}
+
+	totalCommentCount := 0
 	for _, comment := range comments {
 		likes, dislikes, err := h.reactionService.GetCommentReactionCounts(comment.ID)
 		if err != nil {
@@ -125,15 +153,34 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		}
 		comment.LikeCount = likes
 		comment.DislikeCount = dislikes
+		totalCommentCount++                        // count this top-level comment
+		totalCommentCount += buildTree(comment, 1) // count all nested replies
 	}
 
-	if err := utils.TemplateExecuter(w, r, "post", BuildViewData(h.db, r, map[string]interface{}{
+	// Determine authentication status
+	data := map[string]interface{}{
 		"Post":         post,
 		"Comments":     comments,
-		"CommentCount": len(comments),
-	})); err != nil {
+		"CommentCount": totalCommentCount,
+	}
+	BuildViewData(h.db, r, data)
+	isAuth := data["IsAuthenticated"].(bool)
+
+	// Set IsAuthenticated on all comments (including nested replies)
+	var setAuth func(c *models.Comment)
+	setAuth = func(c *models.Comment) {
+		c.IsAuthenticated = isAuth
+		for _, reply := range c.Replies {
+			setAuth(reply)
+		}
+	}
+	for _, comment := range comments {
+		setAuth(comment)
+	}
+
+	if err := utils.TemplateExecuter(w, r, "post", data); err != nil {
 		log.Printf("post template execute error %v", err)
-	}	
+	}
 }
 
 func (h *PostHandler) ListAllPosts(w http.ResponseWriter, r *http.Request) {

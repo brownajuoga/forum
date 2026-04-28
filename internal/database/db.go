@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"path/filepath"
+    "os"
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
 
@@ -12,9 +13,12 @@ import (
 )
 
 func Connect() *sql.DB {
-	root, _ := utils.FindModuleRoot()
-	dbPath := filepath.Join(root, "internal", "database", "database.sqlite")
-
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		root, _ := utils.FindModuleRoot()
+		dbPath = filepath.Join(root, "internal", "database", "database.sqlite")
+	}
+    
 	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
 		log.Fatal(err)
