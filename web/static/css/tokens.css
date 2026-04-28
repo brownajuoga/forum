@@ -1,0 +1,43 @@
+:root {
+  /* Color palette */
+  --color-bg:           #dae0e6;
+  --color-surface:      #ffffff;
+  --color-surface-dim:  #f6f7f8;
+  --color-border:       #edeff1;
+  --color-border-hover: #818384;
+
+  --color-accent:       #a855f7;
+  --color-accent-dark:  #7e22ce;
+  --color-accent-soft:  #f3e8ff;
+  --color-accent-text:  #6b21a8;
+
+  --color-text:         #1c1c1c;
+  --color-text-muted:   #878a8c;
+  --color-text-link:    #a855f7;
+
+  --color-danger:       #dc2626;
+  --color-danger-bg:    #fef2f2;
+  --color-danger-border:#fecaca;
+
+  /* Spacing scale */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+
+  /* Layout */
+  --topbar-height:  48px;
+  --sidebar-width:  220px;
+  --content-max:    740px;
+  --page-max:       1200px;
+  --radius:         4px;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.10);
+
+  /* Transitions */
+  --transition: 150ms ease;
+}

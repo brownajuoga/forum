@@ -1,0 +1,113 @@
+/* =============================================
+   AUTHENTICATION — Login, Register & Forms
+   ============================================= */
+
+.auth-shell {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 12px;
+}
+
+.auth-header {
+  padding: var(--space-5) var(--space-5) 0;
+}
+
+.auth-header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.auth-header p {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  margin-bottom: 0;
+}
+
+.auth-switch {
+  margin-top: var(--space-4);
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.form-panel {
+  max-width: 680px;
+  border-radius: 12px;
+}
+
+.fieldset-group {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.fieldset-group legend {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 6px;
+}
+
+.hint-text {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.checkbox-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--transition), background-color var(--transition), color var(--transition);
+  color: var(--color-text);
+}
+
+.checkbox-chip:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.checkbox-chip input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--color-accent);
+}
+
+.panel-body {
+  padding: var(--space-5);
+}
+
+.empty-state {
+  padding: 60px var(--space-6);
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: var(--space-3);
+  line-height: 1;
+}
+
+.empty-state h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.empty-state p {
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
