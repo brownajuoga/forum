@@ -3,6 +3,8 @@ package repositories
 import (
 	"database/sql"
 
+	"errors"
+
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 
 	"github.com/gofrs/uuid/v5"
@@ -329,6 +331,30 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 	}
 
 	return posts, nil
+}
+
+// UpdatePost allows a user to update their own post's title and content.
+// It checks that the post exists and belongs to the user before updating.
+func (r *postRepository) UpdatePost(post *models.Post) error {
+    result, err := r.db.Exec(`
+        UPDATE posts
+        SET title = ?, content = ?
+        WHERE id = ? AND user_id = ?
+    `, post.Title, post.Content, post.ID.String(), post.UserID.String())
+    if err != nil {
+        return err
+    }
+
+	// Checks that the post exists and belongs to the user by verifying that a row was actually updated
+	rowsAffected, err := result.RowsAffected() 
+    if err != nil {
+        return err
+    }
+    if rowsAffected == 0 { // No rows updated means either post doesn't exist or user doesn't own it
+        return errors.New("post not found or you do not have permission to edit it")
+    }
+
+    return nil
 }
 
 func (r *postRepository) getReactionCounts(postID uuid.UUID) (likes, dislikes int, err error) {
