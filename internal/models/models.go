@@ -1,8 +1,9 @@
 package models
 
 import (
-	"github.com/gofrs/uuid/v5"
 	"time"
+
+	"github.com/gofrs/uuid/v5"
 )
 
 type User struct {
@@ -44,9 +45,10 @@ type Comment struct {
 	Content    string     `db:"content" json:"content"`
 	CreatedAt  time.Time  `db:"created_at" json:"created_at"`
 
-	Replies      []*Comment `db:"-" json:"replies,omitempty"`
-	LikeCount    int        `db:"-" json:"like_count"`
-	DislikeCount int        `db:"-" json:"dislike_count"`
+	Replies         []*Comment `db:"-" json:"replies,omitempty"`
+	LikeCount       int        `db:"-" json:"like_count"`
+	DislikeCount    int        `db:"-" json:"dislike_count"`
+	IsAuthenticated bool       `db:"-" json:"is_authenticated"`
 }
 
 type PostCategory struct {

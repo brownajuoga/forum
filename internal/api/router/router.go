@@ -54,12 +54,16 @@ func NewRoutes(db *sql.DB) http.Handler {
 	mux.Handle("/reaction/comment", requireAuth(http.HandlerFunc(reactionHandler.SetCommentReaction)))
 	mux.Handle("/posts/user", requireAuth(http.HandlerFunc(postHandler.ListPostsByUser)))
 	mux.Handle("/posts/liked", requireAuth(http.HandlerFunc(postHandler.ListLikedPosts)))
-	
+
 	// Public routes
 	mux.HandleFunc("/post", postHandler.GetPostByID)
 	mux.HandleFunc("/posts/category", postHandler.ListPostsByCategory)
 	mux.HandleFunc("/posts", postHandler.ListAllPosts)
 
+	// Reply to a comment (expects parentID as form field)
+	mux.Handle("/comment/reply", requireAuth(http.HandlerFunc(commentHandler.CreateReplyHandler)))
+
+	// Default route
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
@@ -71,7 +75,7 @@ func NewRoutes(db *sql.DB) http.Handler {
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 			return
 		}
-		
+
 		utils.TemplateExecuter(w, r, "index", handlers.BuildViewData(db, r, map[string]interface{}{
 			"Posts": posts,
 		}))

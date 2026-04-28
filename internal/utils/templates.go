@@ -31,18 +31,20 @@ func TemplateExecuter(w http.ResponseWriter, r *http.Request, temp string, data 
 	root, err := FindModuleRoot()
 	if err != nil {
 		return fmt.Errorf("Error getting root, %v\n", err)
-
 	}
 	base := filepath.Join(root, "web", "templates", "base.html")
 	file := filepath.Join(root, "web", "templates", temp+".html")
-	tmp, err := template.ParseFiles(base, file)
+	funcMap := template.FuncMap{
+		"mul": func(a, b int) int { return a * b },
+	}
+	tmp := template.New("").Funcs(funcMap)
+	tmp, err = tmp.ParseFiles(base, file)
 	if err != nil {
 		ErrorViewer(w, r, http.StatusInternalServerError, "Template error")
 		return err
 	}
 
 	return tmp.ExecuteTemplate(w, "base", data)
-	
 }
 
 func ErrorViewer(w http.ResponseWriter, r *http.Request, code int, msg string) {
