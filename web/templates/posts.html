@@ -48,6 +48,48 @@
                 {{end}}
               </div>
             {{end}}
+            
+            <!-- Reaction buttons for post -->
+            <div class="reaction-strip">
+              {{if $.IsAuthenticated}}
+                <form action="/reaction/post" method="post" class="reaction-form" onsubmit="handleReaction(event, this)">
+                  <input type="hidden" name="post_id" value="{{.ID}}">
+                  <input type="hidden" name="reaction_type" value="like">
+                  <button type="submit" class="reaction-button">Like {{.LikeCount}}</button>
+                </form>
+                <form action="/reaction/post" method="post" class="reaction-form" onsubmit="handleReaction(event, this)">
+                  <input type="hidden" name="post_id" value="{{.ID}}">
+                  <input type="hidden" name="reaction_type" value="dislike">
+                  <button type="submit" class="reaction-button alt">Dislike {{.DislikeCount}}</button>
+                </form>
+              {{else}}
+                <div class="reaction-guest">
+                  <a class="button" href="/login">Login to react</a>
+                </div>
+              {{end}}
+            </div>
+
+            <!-- Comments section -->
+            <div class="comments-section">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Comments</p>
+                  <h3>Comments ({{len .Comments}})</h3>
+                </div>
+              </div>
+              
+              <div class="comment-list">
+                {{if .Comments}}
+                  {{range .Comments}}
+                    {{template "comment" .}}
+                  {{end}}
+                {{else}}
+                  <article class="comment-card">
+                    <p>No comments yet.</p>
+                  </article>
+                {{end}}
+              </div>
+            </div>
           </article>
         {{end}}
       </section>
@@ -67,4 +109,54 @@
     {{end}}
   </main>
 </body>
+{{define "comment"}}
+<article class="comment-card {{if .Depth}}nested-comment{{end}}">
+  <div class="meta">
+    <span>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span>
+    <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
+  </div>
+  <p>{{.Content}}</p>
+  <div class="reaction-strip small">
+    {{if $.IsAuthenticated}}
+      <form action="/reaction/comment" method="post" class="reaction-form" onsubmit="handleReaction(event, this)">
+        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+        <input type="hidden" name="comment_id" value="{{.ID}}">
+        <input type="hidden" name="reaction_type" value="like">
+        <button type="submit" class="reaction-button">Like {{.LikeCount}}</button>
+      </form>
+      <form action="/reaction/comment" method="post" class="reaction-form" onsubmit="handleReaction(event, this)">
+        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+        <input type="hidden" name="comment_id" value="{{.ID}}">
+        <input type="hidden" name="reaction_type" value="dislike">
+        <button type="submit" class="reaction-button alt">Dislike {{.DislikeCount}}</button>
+      </form>
+      <button class="reply-button" onclick="toggleReplyForm('{{.ID}}')">Reply</button>
+    {{else}}
+      <div class="reaction-guest">
+        <a class="button" href="/login">Login to react</a>
+      </div>
+    {{end}}
+  </div>
+  {{if $.IsAuthenticated}}
+    <div id="reply-form-{{.ID}}" class="reply-form-container" style="display: none;">
+      <form action="/post/comment" method="post">
+        <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+        <input type="hidden" name="parent_id" value="{{.ID}}">
+        <textarea name="content" placeholder="Write your reply..." required></textarea>
+        <div class="actions">
+          <button type="submit">Post reply</button>
+          <button type="button" onclick="toggleReplyForm('{{.ID}}')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  {{end}}
+  {{if .Replies}}
+    <div class="replies">
+      {{range .Replies}}
+        {{template "comment" .}}
+      {{end}}
+    </div>
+  {{end}}
+</article>
+{{end}}
 </html>
