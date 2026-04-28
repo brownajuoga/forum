@@ -117,15 +117,18 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
 		return
 	}
-	// Build nested comment tree up to depth 3
-	var buildTree func(c *models.Comment, currentDepth int)
-	buildTree = func(c *models.Comment, currentDepth int) {
-		if currentDepth >= 3 {
-			return
+
+	// Build nested comment tree up to depth 3 and count total comments
+	var buildTree func(c *models.Comment, currentDepth int) int
+	buildTree = func(c *models.Comment, currentDepth int) int {
+		// Allow up to 10 levels of nested comments
+		if currentDepth >= 10 {
+			return 0
 		}
+		total := 0
 		replies, err := h.commentService.GetReplies(c.ID)
 		if err != nil {
-			return
+			return 0
 		}
 		for _, r := range replies {
 			likes, dislikes, err := h.reactionService.GetCommentReactionCounts(r.ID)
@@ -133,10 +136,15 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 				r.LikeCount = likes
 				r.DislikeCount = dislikes
 			}
-			buildTree(r, currentDepth+1)
+			childCount := buildTree(r, currentDepth+1) // populate r.Replies and count descendants
 			c.Replies = append(c.Replies, r)
+			total++             // count this reply
+			total += childCount // add count of nested replies
 		}
+		return total
 	}
+
+	totalCommentCount := 0
 	for _, comment := range comments {
 		likes, dislikes, err := h.reactionService.GetCommentReactionCounts(comment.ID)
 		if err != nil {
@@ -145,14 +153,15 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		}
 		comment.LikeCount = likes
 		comment.DislikeCount = dislikes
-		buildTree(comment, 1)
+		totalCommentCount++                        // count this top-level comment
+		totalCommentCount += buildTree(comment, 1) // count all nested replies
 	}
 
 	// Determine authentication status
 	data := map[string]interface{}{
 		"Post":         post,
 		"Comments":     comments,
-		"CommentCount": len(comments),
+		"CommentCount": totalCommentCount,
 	}
 	BuildViewData(h.db, r, data)
 	isAuth := data["IsAuthenticated"].(bool)
