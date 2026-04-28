@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -19,6 +20,7 @@ func NewReactionHandler(service *services.ReactionService) *ReactionHandler {
 }
 
 func (h *ReactionHandler) SetPostReaction(w http.ResponseWriter, r *http.Request) {
+	ajax := r.Header.Get("X-Requested-With") == "XMLHttpRequest"
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -52,10 +54,25 @@ func (h *ReactionHandler) SetPostReaction(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	if ajax {
+		likes, dislikes, err := h.service.GetPostReactionCounts(postID)
+		if err != nil {
+			http.Error(w, "Failed to fetch counts", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"likes":    likes,
+			"dislikes": dislikes,
+		})
+		return
+	}
+
 	http.Redirect(w, r, "/post?id="+postID.String(), http.StatusSeeOther)
 }
 
 func (h *ReactionHandler) SetCommentReaction(w http.ResponseWriter, r *http.Request) {
+	ajax := r.Header.Get("X-Requested-With") == "XMLHttpRequest"
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -87,6 +104,20 @@ func (h *ReactionHandler) SetCommentReaction(w http.ResponseWriter, r *http.Requ
 
 	if err := h.service.SetCommentReaction(userID, commentID, reaction); err != nil {
 		http.Error(w, "Failed to save reaction", http.StatusInternalServerError)
+		return
+	}
+
+	if ajax {
+		likes, dislikes, err := h.service.GetCommentReactionCounts(commentID)
+		if err != nil {
+			http.Error(w, "Failed to fetch counts", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"likes":    likes,
+			"dislikes": dislikes,
+		})
 		return
 	}
 
