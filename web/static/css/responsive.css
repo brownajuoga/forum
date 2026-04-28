@@ -1,0 +1,49 @@
+/* =============================================
+   ERROR PAGES — 404, 500 & Error States
+   ============================================= */
+
+body:has(.err-body) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.err-body {
+  text-align: center;
+  padding: var(--space-6);
+}
+
+.err-code {
+  font-size: clamp(72px, 15vw, 120px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -4px;
+  color: var(--color-accent);
+  margin-bottom: var(--space-4);
+}
+
+.err-msg {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-6);
+}
+
+.err-back {
+  display: inline-block;
+  padding: 8px 20px;
+  background: var(--color-accent);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color var(--transition);
+}
+
+.err-back:hover {
+  background-color: var(--color-accent-dark);
+  color: #fff;
+  text-decoration: none;
+}
