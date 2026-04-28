@@ -38,6 +38,11 @@ func (s *CommentService) AddComment(content string, postID, userID uuid.UUID, pa
 	return s.repo.Create(newComment)
 }
 
+// New method to get replies for a comment
+func (s *CommentService) GetReplies(parentID uuid.UUID) ([]*models.Comment, error) {
+	return s.repo.ListCommentReplies(parentID)
+}
+
 func (s *CommentService) GetCommentsForPost(postID uuid.UUID) ([]*models.Comment, error) {
 	// Get all top-level comments
 	topLevel, err := s.repo.ListCommentsByPost(postID)

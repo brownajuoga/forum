@@ -1,70 +1,62 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Forum</title>
-  <link rel="stylesheet" href="/static/css/app.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="shell">
-      <a class="brand" href="/">Forum</a>
-      <nav class="nav">
-        <a href="/posts">Posts</a>
-        {{if .IsAuthenticated}}
-          <a href="/post/new">Create post</a>
-          <a href="/logout">Logout</a>
-        {{else}}
-          <a href="/login">Create post</a>
-          <a href="/login">Login</a>
-          <a href="/register">Register</a>
-        {{end}}
-      </nav>
-    </div>
-  </header>
+{{define "title"}}Posts{{end}}
+{{define "content"}}
 
-  <main class="page shell">
-    <section class="hero">
-      <p class="tag">Forum</p>
-      <h1>Talk, share, and keep the thread moving.</h1>
-      <div class="hero-actions">
-        <a class="button button-primary" href="/posts">Open posts</a>
-        {{if .IsAuthenticated}}
-          <a class="button" href="/post/new">Create a post</a>
-        {{else}}
-          <a class="button" href="/login">Create a post</a>
+{{if .Posts}}
+<div class="feed-header">
+  <h1 class="feed-title">Latest Posts</h1>
+  <span class="feed-count">{{len .Posts}} posts</span>
+</div>
+
+<div class="post-feed">
+  {{range .Posts}}
+  <article class="post-card">
+    <div class="post-body">
+      <div class="post-meta">
+        <span class="author">{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</span>
+        <span class="dot">&middot;</span>
+        <span>{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
+        <span class="dot">&middot;</span><span>&#9650; {{.LikeCount}}</span>
+        <span class="dot">&middot;</span><span>&#9660; {{.DislikeCount}}</span>
+      </div>
+
+      <h2 class="post-title">
+        <a href="/post?id={{.ID}}">{{.Title}}</a>
+      </h2>
+
+      <p class="post-excerpt">{{.Content}}</p>
+
+      {{if .Categories}}
+      <div class="tag-row">
+        {{range .Categories}}
+        <a class="tag" href="/posts/category?category_id={{.ID}}">{{.Name}}</a>
         {{end}}
       </div>
-    </section>
+      {{end}}
 
-    {{if .Posts}}
-      <section class="grid">
-        {{range .Posts}}
-          <article class="post-card">
-            <div class="meta">
-              <span>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown author{{end}}</span>
-              <span>{{.CreatedAt.Format "02 Jan 2006 15:04"}}</span>
-            </div>
-            <h2><a href="/post?id={{.ID}}">{{.Title}}</a></h2>
-            <p>{{.Content}}</p>
-          </article>
-        {{end}}
-      </section>
-    {{else}}
-      <section class="empty-state">
-        <h2>No posts yet</h2>
-        {{if .IsAuthenticated}}
-          <div class="actions">
-            <a class="button button-primary" href="/post/new">Create the first post</a>
-          </div>
-        {{else}}
-          <div class="actions">
-            <a class="button button-primary" href="/login">Login to create a post</a>
-          </div>
-        {{end}}
-      </section>
-    {{end}}
-  </main>
-</body>
-</html>
+      <div class="post-footer">
+        <a class="post-action-link" href="/post?id={{.ID}}">View post &rarr;</a>
+      </div>
+    </div>
+  </article>
+  {{end}}
+</div>
+
+{{else}}
+<div class="empty-state">
+  <div class="empty-icon">&#128172;</div>
+  <h2>No posts yet</h2>
+  <p>Be the first to start a conversation.</p>
+  {{if .IsAuthenticated}}
+  <div class="actions" style="justify-content: center; margin-top: 16px;">
+    <a class="button button-primary" href="/post/new">Create the first post</a>
+  </div>
+  {{else}}
+  <div class="actions" style="justify-content: center; margin-top: 16px;">
+    <a class="button button-primary" href="/login">Login to post</a>
+    <a class="button" href="/register">Register</a>
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+{{end}}
