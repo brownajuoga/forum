@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  forum:
+    build: .
+    container_name: forum-app
+    ports:
+      - "8080:8080"
+    volumes:
+      # Mount database file for persistence
+      - forum-data:/app/data
+    environment:
+      - PORT=8080
+      - DB_PATH=/app/data/forum.db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - forum-network
+    labels:
+      - "com.forum.description=Forum web application"
+      - "com.forum.version=1.0.0"
+
+volumes:
+  forum-data:
+    name: forum-data
+    labels:
+      - "com.forum.description=Persistent SQLite database storage"
+
+networks:
+  forum-network:
+    name: forum-network
+    driver: bridge
