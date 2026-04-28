@@ -116,3 +116,17 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
 	}
 	return comments, nil
 }
+func (r *CommentRepository) DeleteSubtree(commentID string) error {
+    query := `
+    WITH RECURSIVE descendants AS (
+        SELECT id FROM comments WHERE id = ?
+        UNION ALL
+        SELECT c.id FROM comments c JOIN descendants d ON c.parent_id = d.id
+    )
+    UPDATE comments 
+    SET content = '[This comment has been deleted]',
+        user_id = NULL
+    WHERE id IN (SELECT id FROM descendants);`
+    _, err := r.db.Exec(query, commentID)
+    return err
+}
