@@ -117,7 +117,11 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
     return comments, nil
 }
 
+<<<<<<< Updated upstream
 // Task 2: Recursive soft-delete logic
+=======
+// Task 2: Recursive soft-delete logic (Resolved Conflict)
+>>>>>>> Stashed changes
 func (r *SQLiteCommentRepository) DeleteSubtree(commentID string) error {
     query := `
     WITH RECURSIVE descendants AS (
