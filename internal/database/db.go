@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"path/filepath"
+    "os"
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
 
