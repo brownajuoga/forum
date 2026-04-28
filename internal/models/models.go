@@ -32,7 +32,7 @@ type Post struct {
 
 	Categories   []Category `db:"-" json:"categories"`
 	LikeCount    int        `db:"-" json:"like_count"`
-	DislikeCount int        `db:"-" json:"like_count"`
+	DislikeCount int        `db:"-" json:"dislike_count"`
 	Comments     []*Comment `db:"-" json:"comments"`
 }
 
