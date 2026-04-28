@@ -1,8 +1,9 @@
 package models
 
 import (
-	"github.com/gofrs/uuid/v5"
 	"time"
+
+	"github.com/gofrs/uuid/v5"
 )
 
 type User struct {
@@ -31,7 +32,8 @@ type Post struct {
 
 	Categories   []Category `db:"-" json:"categories"`
 	LikeCount    int        `db:"-" json:"like_count"`
-	DislikeCount int        `db:"-" json:"dislike_count"`
+	DislikeCount int        `db:"-" json:"like_count"`
+	Comments     []*Comment `db:"-" json:"comments"`
 }
 
 type Comment struct {
