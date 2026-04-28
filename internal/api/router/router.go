@@ -3,6 +3,7 @@ package router
 import (
 	"database/sql"
 	"net/http"
+	"path/filepath"
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/api/handlers"
 	auth "learn.zone01kisumu.ke/git/aabrown/forum/internal/api/middleware"
@@ -29,7 +30,8 @@ func NewRoutes(db *sql.DB) http.Handler {
 
 	mux := http.NewServeMux()
 	// Serve static files
-	fs := http.FileServer(http.Dir("web/static"))
+	root, _ := utils.FindModuleRoot()
+	fs := http.FileServer(http.Dir(filepath.Join(root, "web", "static")))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))
 
 	// Health check
