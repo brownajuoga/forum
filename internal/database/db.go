@@ -3,8 +3,8 @@ package database
 import (
 	"database/sql"
 	"log"
+	"os"
 	"path/filepath"
-    "os"
 
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/utils"
 
@@ -18,7 +18,7 @@ func Connect() *sql.DB {
 		root, _ := utils.FindModuleRoot()
 		dbPath = filepath.Join(root, "internal", "database", "database.sqlite")
 	}
-    
+
 	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
 		log.Fatal(err)
@@ -73,8 +73,8 @@ func Connect() *sql.DB {
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
 			FOREIGN KEY (user_id) REFERENCES users(id),
-			FOREIGN KEY (post_id) REFERENCES posts(id),
-			FOREIGN KEY (parent_id) REFERENCES comments(id)
+			FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+			FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
 		);
 
 		CREATE TABLE IF NOT EXISTS categories (
@@ -87,7 +87,7 @@ func Connect() *sql.DB {
 			category_id TEXT NOT NULL,
 
 			PRIMARY KEY (post_id, category_id),
-			FOREIGN KEY (post_id) REFERENCES posts(id),
+			FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
 			FOREIGN KEY (category_id) REFERENCES categories(id)
 		);
 
@@ -98,7 +98,7 @@ func Connect() *sql.DB {
 
 			PRIMARY KEY (user_id, post_id),
 			FOREIGN KEY (user_id) REFERENCES users(id),
-			FOREIGN KEY (post_id) REFERENCES posts(id)
+			FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
 		);
 
 		CREATE TABLE IF NOT EXISTS comment_reactions (
@@ -108,7 +108,7 @@ func Connect() *sql.DB {
 
 			PRIMARY KEY (user_id, comment_id),
 			FOREIGN KEY (user_id) REFERENCES users(id),
-			FOREIGN KEY (comment_id) REFERENCES comments(id)
+			FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
 		);
 
 	`); err != nil {
