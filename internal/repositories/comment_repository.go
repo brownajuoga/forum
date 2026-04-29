@@ -11,6 +11,11 @@ type SQLiteCommentRepository struct {
 	db *sql.DB
 }
 
+// DeleteSubtree implements [CommentRepository].
+func (r *SQLiteCommentRepository) DeleteSubtree(commentID string) error {
+	panic("unimplemented")
+}
+
 func NewCommentRepository(db *sql.DB) *SQLiteCommentRepository {
 	return &SQLiteCommentRepository{db: db}
 }
@@ -46,7 +51,7 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
         SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at
         FROM comments c
         JOIN users u ON u.id = c.user_id
-        WHERE c.post_id = ? AND c.parent_id IS NULL
+        WHERE c.post_id = ? AND c.parent_id IS NULL AND c.deleted_at IS NULL
         ORDER BY c.created_at ASC`
 
 	rows, err := r.db.Query(query, postID.String())
@@ -86,7 +91,7 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
         SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at 
         FROM comments c 
         JOIN users u ON u.id = c.user_id
-        WHERE c.parent_id = ?
+        WHERE c.parent_id = ? AND c.deleted_at IS NULL
         ORDER BY c.created_at ASC`
 
 	rows, err := r.db.Query(query, parentID.String())
@@ -115,4 +120,34 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
 		comments = append(comments, c)
 	}
 	return comments, nil
+}
+
+func (r *SQLiteCommentRepository) GetCommentByID(id uuid.UUID) (*models.Comment, error) {
+	c := &models.Comment{}
+	var idStr, postIDStr, userIDStr string
+	var parentIDStr sql.NullString
+
+	err := r.db.QueryRow(`
+		SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at
+		FROM comments c
+		JOIN users u ON u.id = c.user_id
+		WHERE c.id = ?
+	`, id.String()).Scan(
+		&idStr, &postIDStr, &userIDStr, &c.AuthorName,
+		&parentIDStr, &c.Content, &c.Depth, &c.CreatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	c.ID = uuid.FromStringOrNil(idStr)
+	c.PostID = uuid.FromStringOrNil(postIDStr)
+	c.UserID = uuid.FromStringOrNil(userIDStr)
+
+	if parentIDStr.Valid {
+		pID := uuid.FromStringOrNil(parentIDStr.String)
+		c.ParentID = &pID
+	}
+
+	return c, nil
 }
