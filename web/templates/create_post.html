@@ -5,19 +5,6 @@
   <h1>Create a Post</h1>
   <p>Share something with the community</p>
 </div>
-{{define "title"}}Create Post{{end}}
-{{define "content"}}
-
-<div class="page-head">
-  <h1>Create a Post</h1>
-  <p>Share something with the community</p>
-</div>
-
-<div class="panel form-panel">
-  <div class="panel-body">
-    {{if .Error}}
-    <div class="alert">{{.Error}}</div>
-    {{end}}
 
 <div class="panel form-panel">
   <div class="panel-body">
@@ -26,32 +13,8 @@
     {{end}}
 
     {{if .HasCurrentUser}}
-    <div class="info-banner">Posting as <code>{{.CurrentUserID}}</code></div>
+    <div class="info-banner">Posting as <code>{{if .CurrentUserName}}{{.CurrentUserName}}{{else}}you{{end}}</code></div>
     {{end}}
-
-    <form action="/post/new" method="post">
-      <label>
-        Title
-        <input type="text" name="title" placeholder="What is this post about?" required />
-      </label>
-
-      <label>
-        Content
-        <textarea name="content" placeholder="Write the main content here..." required></textarea>
-      </label>
-
-      {{if .Categories}}
-      <fieldset class="fieldset-group">
-        <legend>Categories <span class="hint-text">(optional)</span></legend>
-        <div class="checkbox-group">
-          {{range .Categories}}
-          <label class="checkbox-chip">
-            <input type="checkbox" name="categories" value="{{.ID}}" />
-            {{.Name}}
-          </label>
-          {{end}}
-        </div>
-      </fieldset>
 
     <form action="/post/new" method="post">
       <label>
@@ -77,15 +40,6 @@
         </div>
       </fieldset>
       {{end}}
-
-      <div class="actions">
-        <button type="submit" class="button-primary">Publish Post</button>
-        <a class="button" href="/posts">Cancel</a>
-      </div>
-    </form>
-  </div>
-</div>
-
 
       <div class="actions">
         <button type="submit" class="button-primary">Publish Post</button>

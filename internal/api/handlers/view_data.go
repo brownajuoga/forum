@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 
+	"github.com/gofrs/uuid/v5"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/auth"
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/repositories"
 )
@@ -36,5 +37,14 @@ func BuildViewData(db *sql.DB, r *http.Request, data map[string]interface{}) map
 
 	data["IsAuthenticated"] = true
 	data["CurrentUserID"] = userID
+
+	// Resolve username for display, if possible
+	if uid, err := uuid.FromString(userID); err == nil {
+		userRepo := repositories.NewUserRepo(db)
+		if user, err := userRepo.GetUserByID(uid); err == nil && user != nil {
+			data["CurrentUserName"] = user.UserName
+		}
+	}
+
 	return data
 }
