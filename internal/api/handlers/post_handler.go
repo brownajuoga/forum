@@ -86,9 +86,10 @@ func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) 
 		}
 
 			utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
-				"Categories":     categories,
 				"CurrentUserID":  currentUserID,
 				"HasCurrentUser": hasCurrentUser,
+				"IsAuthenticated": hasCurrentUser,
+				"Username":       user.UserName,
 			}))
 		case http.MethodPost:
 			h.CreatePost(w, r)
