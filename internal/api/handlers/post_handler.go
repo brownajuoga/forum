@@ -360,3 +360,35 @@ func (h *PostHandler) EditPost(w http.ResponseWriter, r *http.Request) {
     // On successful update, redirect back to the post page
     http.Redirect(w, r, "/post?id="+postID.String(), http.StatusSeeOther)
 }
+
+func (h *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid form", http.StatusBadRequest)
+		return
+	}
+
+	postIDStr := r.FormValue("post_id")
+	postID, err := uuid.FromString(postIDStr)
+	if err != nil {
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
+
+	requestingUserID, ok := middleware.GetUserID(r)
+	if !ok || requestingUserID == uuid.Nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if err := h.service.DeletePost(postID, requestingUserID); err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+
+	http.Redirect(w, r, "/posts", http.StatusSeeOther)
+}
