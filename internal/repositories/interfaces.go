@@ -26,12 +26,15 @@ type PostRepository interface {
 	ListPostsByUser(userID uuid.UUID) ([]*models.Post, error)
 	ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post, error)
 	UpdatePost(post *models.Post) error
+	DeletePost(id uuid.UUID) error
 }
 
 type CommentRepository interface {
 	Create(comment *models.Comment) error
 	ListCommentsByPost(postID uuid.UUID) ([]*models.Comment, error)
 	ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error)
+	DeleteSubtree(commentID string) error
+	GetCommentByID(id uuid.UUID) (*models.Comment, error)
 }
 
 type CategoryRepository interface {

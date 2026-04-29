@@ -33,6 +33,7 @@ type Post struct {
 	Categories   []Category `db:"-" json:"categories"`
 	LikeCount    int        `db:"-" json:"like_count"`
 	DislikeCount int        `db:"-" json:"dislike_count"`
+	DeleteAt     *time.Time `db:"delete_at" json:"delete_at,omitempty"`
 }
 
 type Comment struct {
@@ -49,6 +50,7 @@ type Comment struct {
 	LikeCount       int        `db:"-" json:"like_count"`
 	DislikeCount    int        `db:"-" json:"dislike_count"`
 	IsAuthenticated bool       `db:"-" json:"is_authenticated"`
+	DeleteAt        *time.Time `db:"delete_at" json:"delete_at,omitempty"`
 }
 
 type PostCategory struct {
