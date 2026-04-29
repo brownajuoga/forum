@@ -7,16 +7,16 @@ import (
 	"learn.zone01kisumu.ke/git/aabrown/forum/internal/models"
 )
 
-type SQLiteCommentRepository struct {
+type CommentRepo struct {
 	db *sql.DB
 }
 
-func NewCommentRepository(db *sql.DB) *SQLiteCommentRepository {
-	return &SQLiteCommentRepository{db: db}
+func NewCommentRepository(db *sql.DB) *CommentRepo {
+	return &CommentRepo{db: db}
 }
 
 // Create a new comment
-func (r *SQLiteCommentRepository) Create(comment *models.Comment) error {
+func (r *CommentRepo) Create(comment *models.Comment) error {
 	query := `
         INSERT INTO comments (id, post_id, user_id, parent_id, content, depth, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)`
@@ -41,7 +41,7 @@ func (r *SQLiteCommentRepository) Create(comment *models.Comment) error {
 }
 
 // List top-level comments
-func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*models.Comment, error) {
+func (r *CommentRepo) ListCommentsByPost(postID uuid.UUID) ([]*models.Comment, error) {
 	query := `
         SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at
         FROM comments c
@@ -81,12 +81,12 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
 }
 
 // List replies for a specific comment
-func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error) {
+func (r *CommentRepo) ListCommentReplies(parentID uuid.UUID) ([]*models.Comment, error) {
 	query := `
         SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at 
         FROM comments c 
         JOIN users u ON u.id = c.user_id
-        WHERE c.parent_id = ? AND c.deleted_at IS NULL
+        WHERE c.parent_id = ?
         ORDER BY c.created_at ASC`
 
 	rows, err := r.db.Query(query, parentID.String())
@@ -117,21 +117,14 @@ func (r *SQLiteCommentRepository) ListCommentReplies(parentID uuid.UUID) ([]*mod
 	return comments, nil
 }
 
-func (r *SQLiteCommentRepository) DeleteSubtree(commentID string) error {
+func (r *CommentRepo) DeleteSubtree(commentID uuid.UUID) error {
 	query := `
-        WITH RECURSIVE descendants AS (
-            SELECT id FROM comments WHERE id = ?
-            UNION ALL
-            SELECT c.id FROM comments c JOIN descendants d ON c.parent_id = d.id
-        )
-        UPDATE comments
-        SET deleted_at = CURRENT_TIMESTAMP
-        WHERE id IN (SELECT id FROM descendants)`
+       DELETE FROM comments WHERE id = ?`
 	_, err := r.db.Exec(query, commentID)
 	return err
 }
 
-func (r *SQLiteCommentRepository) GetCommentByID(id uuid.UUID) (*models.Comment, error) {
+func (r *CommentRepo) GetCommentByID(id uuid.UUID) (*models.Comment, error) {
 	c := &models.Comment{}
 	var idStr, postIDStr, userIDStr string
 	var parentIDStr sql.NullString

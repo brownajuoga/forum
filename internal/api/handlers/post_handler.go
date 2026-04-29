@@ -85,17 +85,17 @@ func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) 
 			user, _ = userRepo.GetUserByID(currentUserID)
 		}
 
-			utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
-				"CurrentUserID":  currentUserID,
-				"HasCurrentUser": hasCurrentUser,
-				"IsAuthenticated": hasCurrentUser,
-				"Username":       user.UserName,
-			}))
-		case http.MethodPost:
-			h.CreatePost(w, r)
-		default:
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
-		}
+		utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
+			"CurrentUserID":   currentUserID,
+			"HasCurrentUser":  hasCurrentUser,
+			"IsAuthenticated": hasCurrentUser,
+			"Username":        user.UserName,
+		}))
+	case http.MethodPost:
+		h.CreatePost(w, r)
+	default:
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+	}
 }
 
 func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
@@ -278,91 +278,91 @@ func (h *PostHandler) renderCreatePostError(w http.ResponseWriter, r *http.Reque
 
 // GetEditPostForm serves the edit post form on GET and processes the form submission on POST
 func (h *PostHandler) GetEditPostForm(w http.ResponseWriter, r *http.Request) {
-    switch r.Method {
-    case http.MethodGet:
-        idStr := r.URL.Query().Get("id")
-        postID, err := uuid.FromString(idStr)
-        if err != nil {
-            http.Error(w, "Invalid post ID", http.StatusBadRequest)
-            return
-        }
+	switch r.Method {
+	case http.MethodGet:
+		idStr := r.URL.Query().Get("id")
+		postID, err := uuid.FromString(idStr)
+		if err != nil {
+			http.Error(w, "Invalid post ID", http.StatusBadRequest)
+			return
+		}
 
 		post, err := h.service.GetPostByID(postID)
-        if err != nil {
-            http.Error(w, "Post not found", http.StatusNotFound)
-            return
-        }
+		if err != nil {
+			http.Error(w, "Post not found", http.StatusNotFound)
+			return
+		}
 
 		// Only the author of the post should be allowed to access the edit form
 		currentUserID, ok := middleware.GetUserID(r)
-        if !ok || currentUserID != post.UserID {
-            http.Error(w, "You are not allowed to edit this post", http.StatusForbidden)
-            return
-        }
+		if !ok || currentUserID != post.UserID {
+			http.Error(w, "You are not allowed to edit this post", http.StatusForbidden)
+			return
+		}
 
-        if err := utils.TemplateExecuter(w, r, "edit_post", BuildViewData(h.db, r, map[string]interface{}{
-            "Post": post,
-        })); err != nil {
-            log.Printf("edit_post template execute error: %v", err)
-        }
+		if err := utils.TemplateExecuter(w, r, "edit_post", BuildViewData(h.db, r, map[string]interface{}{
+			"Post": post,
+		})); err != nil {
+			log.Printf("edit_post template execute error: %v", err)
+		}
 
 	case http.MethodPost:
-        h.EditPost(w, r)
+		h.EditPost(w, r)
 
-    default:
-        http.Redirect(w, r, "/login", http.StatusSeeOther)
-    }
+	default:
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+	}
 }
 
 // EditPost processes the edit post form submission. It validates the input and updates the post if valid.
 func (h *PostHandler) EditPost(w http.ResponseWriter, r *http.Request) {
-    if err := r.ParseForm(); err != nil {
-        http.Error(w, "Invalid form", http.StatusBadRequest)
-        return
-    }
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid form", http.StatusBadRequest)
+		return
+	}
 
-    idStr := r.FormValue("post_id")
-    postID, err := uuid.FromString(idStr)
-    if err != nil {
-        http.Error(w, "Invalid post ID", http.StatusBadRequest)
-        return
-    }
+	idStr := r.FormValue("post_id")
+	postID, err := uuid.FromString(idStr)
+	if err != nil {
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
 
 	currentUserID, ok := middleware.GetUserID(r)
-    if !ok || currentUserID == uuid.Nil {
-        http.Redirect(w, r, "/login", http.StatusSeeOther)
-        return
-    }
+	if !ok || currentUserID == uuid.Nil {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
 
-    title := strings.TrimSpace(r.FormValue("title"))
-    content := strings.TrimSpace(r.FormValue("content"))
+	title := strings.TrimSpace(r.FormValue("title"))
+	content := strings.TrimSpace(r.FormValue("content"))
 
-    post := &models.Post{
-        ID:      postID,
-        UserID:  currentUserID, // Ensure the user ID is set to the current user to enforce ownership
-        Title:   title,
-        Content: content,
-    }
+	post := &models.Post{
+		ID:      postID,
+		UserID:  currentUserID, // Ensure the user ID is set to the current user to enforce ownership
+		Title:   title,
+		Content: content,
+	}
 
 	if err := h.service.UpdatePost(post); err != nil {
-		
-        // Re-render the edit form with the error message and preserve the user's input
-        existingPost, _ := h.service.GetPostByID(postID)
-        if existingPost != nil {
-            existingPost.Title = title     // preserve what the user typed
-            existingPost.Content = content
-        }
-        if err2 := utils.TemplateExecuter(w, r, "edit_post", BuildViewData(h.db, r, map[string]interface{}{
-            "Post":  existingPost,
-            "Error": err.Error(),
-        })); err2 != nil {
-            log.Printf("edit_post template execute error: %v", err2)
-        }
-        return
-    }
 
-    // On successful update, redirect back to the post page
-    http.Redirect(w, r, "/post?id="+postID.String(), http.StatusSeeOther)
+		// Re-render the edit form with the error message and preserve the user's input
+		existingPost, _ := h.service.GetPostByID(postID)
+		if existingPost != nil {
+			existingPost.Title = title // preserve what the user typed
+			existingPost.Content = content
+		}
+		if err2 := utils.TemplateExecuter(w, r, "edit_post", BuildViewData(h.db, r, map[string]interface{}{
+			"Post":  existingPost,
+			"Error": err.Error(),
+		})); err2 != nil {
+			log.Printf("edit_post template execute error: %v", err2)
+		}
+		return
+	}
+
+	// On successful update, redirect back to the post page
+	http.Redirect(w, r, "/post?id="+postID.String(), http.StatusSeeOther)
 }
 
 func (h *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {

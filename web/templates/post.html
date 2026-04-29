@@ -3,10 +3,24 @@
 
 <article class="post-card post-card--full">
   <div class="post-body">
-    <div class="post-meta">
-      <span class="author">{{if .Post.AuthorName}}{{.Post.AuthorName}}{{else}}Unknown author{{end}}</span>
-      <span class="dot">&middot;</span>
-      <span>{{.Post.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
+    <div class="post-meta" style="display: flex; align-items: center; justify-content: space-between;">
+      <div>
+        <span class="author">{{if .Post.AuthorName}}{{.Post.AuthorName}}{{else}}Unknown author{{end}}</span>
+        <span class="dot">&middot;</span>
+        <span>{{.Post.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
+      </div>
+      <div class="">
+        {{if and .IsAuthenticated (eq (printf "%v" .Post.UserID) (printf "%v" .CurrentUserID))}}
+        <form action="/post/delete" method="POST" style="margin-top: 10px;"
+          onsubmit="return confirm('Delete this post and all its comments?');">
+          <input type="hidden" name="post_id" value="{{.Post.ID}}">
+          <button type="submit"
+            style="color:#ff4d4d; border:1px solid #ff4d4d; background:none; cursor:pointer; border-radius:4px; padding:4px 12px;">
+            Delete Post
+          </button>
+        </form>
+        {{end}}
+      </div>
     </div>
 
     <h1 class="post-title post-title--large">{{.Post.Title}}</h1>
@@ -68,38 +82,53 @@
 
   <div class="comment-list">
     {{if .Comments}}
-      {{range .Comments}}
-      <article class="comment-card">
-        <div class="comment-meta">
+    {{range .Comments}}
+    <article class="comment-card">
+      <div class="comment-meta" style="display: flex; align-items: center; justify-content: space-between;">
+        <div>
           <strong>{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</strong>
           <span class="dot">&middot;</span>
           <span>{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
         </div>
-        <p class="comment-body">{{.Content}}</p>
-        <div class="reaction-strip reaction-strip--small">
-          {{if $.IsAuthenticated}}
-          <form action="/reaction/comment" method="post" class="reaction-form">
-            <input type="hidden" name="post_id" value="{{$.Post.ID}}" />
-            <input type="hidden" name="comment_id" value="{{.ID}}" />
-            <input type="hidden" name="reaction_type" value="like" />
-            <button type="submit" class="reaction-button reaction-button--like">
-              &#9650; {{.LikeCount}}
+        <div>
+          {{if and $.IsAuthenticated (eq (printf "%v" .UserID) (printf "%v" $.CurrentUserID))}}
+          <form action="/comment/delete" method="POST" style="margin-top: 10px;"
+            onsubmit="return confirm('Delete this comment and all its replies?');">
+            <input type="hidden" name="comment_id" value="{{.ID}}">
+            <input type="hidden" name="post_id" value="{{$.Post.ID}}">
+            <button type="submit"
+              style="color:#ff4d4d; border:1px solid #ff4d4d; background:none; cursor:pointer; border-radius:4px; padding:4px 12px;">
+              Delete
             </button>
           </form>
-          <form action="/reaction/comment" method="post" class="reaction-form">
-            <input type="hidden" name="post_id" value="{{$.Post.ID}}" />
-            <input type="hidden" name="comment_id" value="{{.ID}}" />
-            <input type="hidden" name="reaction_type" value="dislike" />
-            <button type="submit" class="reaction-button reaction-button--dislike">
-              &#9660; {{.DislikeCount}}
-            </button>
-          </form>
-          {{else}}
-          <a class="button" style="font-size:12px; padding: 4px 10px;" href="/login">Login to react</a>
           {{end}}
         </div>
-      </article>
-      {{end}}
+      </div>
+      <p class="comment-body">{{.Content}}</p>
+      <div class="reaction-strip reaction-strip--small">
+        {{if $.IsAuthenticated}}
+        <form action="/reaction/comment" method="post" class="reaction-form">
+          <input type="hidden" name="post_id" value="{{$.Post.ID}}" />
+          <input type="hidden" name="comment_id" value="{{.ID}}" />
+          <input type="hidden" name="reaction_type" value="like" />
+          <button type="submit" class="reaction-button reaction-button--like">
+            &#9650; {{.LikeCount}}
+          </button>
+        </form>
+        <form action="/reaction/comment" method="post" class="reaction-form">
+          <input type="hidden" name="post_id" value="{{$.Post.ID}}" />
+          <input type="hidden" name="comment_id" value="{{.ID}}" />
+          <input type="hidden" name="reaction_type" value="dislike" />
+          <button type="submit" class="reaction-button reaction-button--dislike">
+            &#9660; {{.DislikeCount}}
+          </button>
+        </form>
+        {{else}}
+        <a class="button" style="font-size:12px; padding: 4px 10px;" href="/login">Login to react</a>
+        {{end}}
+      </div>
+    </article>
+    {{end}}
     {{else}}
     <div class="comment-empty">
       <p>No comments yet. {{if .IsAuthenticated}}Be the first!{{else}}<a href="/login">Login</a> to comment.{{end}}</p>

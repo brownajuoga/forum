@@ -10,10 +10,10 @@ import (
 )
 
 type CommentService struct {
-	repo repositories.CommentRepository
+	repo *repositories.CommentRepo
 }
 
-func NewCommentService(repo repositories.CommentRepository) *CommentService {
+func NewCommentService(repo *repositories.CommentRepo) *CommentService {
 	return &CommentService{repo: repo}
 }
 
@@ -54,5 +54,5 @@ func (s *CommentService) DeleteComment(commentID, requestingUserID uuid.UUID, po
 		return errors.New("unauthorized: you cannot delete this comment")
 	}
 
-	return s.repo.DeleteSubtree(commentID.String())
+	return s.repo.DeleteSubtree(commentID)
 }
