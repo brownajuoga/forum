@@ -116,6 +116,7 @@ func Connect() *sql.DB {
 	}
 
 	createCategories(db)
+	Seed(db)
 
 	return db
 }
