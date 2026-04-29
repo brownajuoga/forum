@@ -46,7 +46,7 @@ func (r *SQLiteCommentRepository) ListCommentsByPost(postID uuid.UUID) ([]*model
         SELECT c.id, c.post_id, c.user_id, u.username, c.parent_id, c.content, c.depth, c.created_at
         FROM comments c
         JOIN users u ON u.id = c.user_id
-        WHERE c.post_id = ? AND c.parent_id IS NULL AND c.deleted_at IS NULL
+        WHERE c.post_id = ? AND c.parent_id IS NULL
         ORDER BY c.created_at ASC`
 
 	rows, err := r.db.Query(query, postID.String())
