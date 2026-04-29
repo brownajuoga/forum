@@ -11,11 +11,18 @@ import (
 )
 
 type CommentHandler struct {
-	service *services.CommentService
+	commentService *services.CommentService
+	postService    *services.PostService
 }
 
-func NewCommentHandler(service *services.CommentService) *CommentHandler {
-	return &CommentHandler{service: service}
+func NewCommentHandler(
+	commentService *services.CommentService,
+	postService *services.PostService,
+) *CommentHandler {
+	return &CommentHandler{
+		commentService: commentService,
+		postService:    postService,
+	}
 }
 
 func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +55,8 @@ func (h *CommentHandler) CreateCommentHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	err = h.service.AddComment(content, postID, userID, nil)
+	var parentID *uuid.UUID
+	err = h.commentService.AddComment(content, postID, userID, parentID)
 	if err != nil {
 		utils.ErrorViewer(w, r, http.StatusInternalServerError, "Failed to create comment")
 		return
@@ -97,11 +105,57 @@ func (h *CommentHandler) CreateReplyHandler(w http.ResponseWriter, r *http.Reque
 	}
 
 	// Call service to add reply with parentID
-	err = h.service.AddComment(content, postID, userID, &parentID)
+	err = h.commentService.AddComment(content, postID, userID, &parentID)
 	if err != nil {
 		utils.ErrorViewer(w, r, http.StatusInternalServerError, "Failed to create reply")
 		return
 	}
 
 	http.Redirect(w, r, "/post?id="+postIDStr, http.StatusSeeOther)
+}
+
+func (h *CommentHandler) DeleteCommentHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid form", http.StatusBadRequest)
+		return
+	}
+
+	commentIDStr := r.FormValue("comment_id")
+	commentID, err := uuid.FromString(commentIDStr)
+	if err != nil {
+		http.Error(w, "Invalid comment ID", http.StatusBadRequest)
+		return
+	}
+
+	postIDStr := r.FormValue("post_id")
+	postID, err := uuid.FromString(postIDStr)
+	if err != nil {
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
+
+	requestingUserID, ok := middleware.GetUserID(r)
+	if !ok || requestingUserID == uuid.Nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	// Get the post author ID to check if the requesting user is the post author
+	post, err := h.postService.GetPostByID(postID)
+	if err != nil {
+		http.Error(w, "Post not found", http.StatusNotFound)
+		return
+	}
+
+	if err := h.commentService.DeleteComment(commentID, requestingUserID, post.UserID); err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+
+	http.Redirect(w, r, "/post?id="+postID.String(), http.StatusSeeOther)
 }
