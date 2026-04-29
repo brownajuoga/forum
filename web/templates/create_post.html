@@ -13,7 +13,7 @@
     {{end}}
 
     {{if .HasCurrentUser}}
-    <div class="info-banner">Posting as <code>{{if .CurrentUserName}}{{.CurrentUserName}}{{else}}{{.CurrentUserID}}{{end}}</code></div>
+    <div class="info-banner">Posting as <code>{{if .CurrentUserName}}{{.CurrentUserName}}{{else}}you{{end}}</code></div>
     {{end}}
 
     <form action="/post/new" method="post">
