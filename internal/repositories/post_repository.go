@@ -367,3 +367,30 @@ func (r *postRepository) getReactionCounts(postID uuid.UUID) (likes, dislikes in
 	`, postID.String()).Scan(&likes, &dislikes)
 	return
 }
+
+func (r *postRepository) DeletePost(id uuid.UUID) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	//soft-delete the post by setting delete_at timestamp
+	_, err = tx.Exec(`
+		UPDATE posts SET delete_at = CURRENT_TIMESTAMP WHERE id = ?
+	`, id.String())
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	// soft-delete all comments under the post by setting delete_at timestamp
+	_, err = tx.Exec(`
+		UPDATE comments SET delete_at = CURRENT_TIMESTAMP WHERE post_id = ?
+	`, id.String())
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
