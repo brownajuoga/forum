@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -36,4 +37,22 @@ func (s *CommentService) GetReplies(parentID uuid.UUID) ([]*models.Comment, erro
 
 func (s *CommentService) GetCommentsForPost(postID uuid.UUID) ([]*models.Comment, error) {
 	return s.repo.ListCommentsByPost(postID)
+}
+
+func (s *CommentService) DeleteComment(commentID, requestingUserID uuid.UUID, postAuthorID uuid.UUID) error {
+	if commentID == uuid.Nil {
+		return errors.New("invalid comment id")
+	}
+
+	comment, err := s.repo.GetCommentByID(commentID)
+	if err != nil {
+		return err
+	}
+
+	// only the comment author or the post author can delete the comment
+	if comment.UserID != requestingUserID && postAuthorID != requestingUserID {
+		return errors.New("unauthorized: you cannot delete this comment")
+	}
+
+	return s.repo.DeleteSubtree(commentID.String())
 }
