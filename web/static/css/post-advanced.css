@@ -286,6 +286,13 @@
   margin-top: var(--space-1);
 }
 
+/* Nested comment indentation based on depth */
+.replies.depth-0 { margin-left: 0; }
+.replies.depth-1 { margin-left: 20px; }
+.replies.depth-2 { margin-left: 40px; }
+.replies.depth-3 { margin-left: 60px; }
+.replies.depth-4 { margin-left: 80px; }
+
 .comment-empty {
   padding: var(--space-5);
   text-align: center;

@@ -85,17 +85,17 @@ func (h *PostHandler) GetPostCreateForm(w http.ResponseWriter, r *http.Request) 
 			user, _ = userRepo.GetUserByID(currentUserID)
 		}
 
-		utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
-			"CurrentUserID":   currentUserID,
-			"HasCurrentUser":  hasCurrentUser,
-			"IsAuthenticated": hasCurrentUser,
-			"Username":        user.UserName,
-		}))
-	case http.MethodPost:
-		h.CreatePost(w, r)
-	default:
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-	}
+			utils.TemplateExecuter(w, r, "create_post", BuildViewData(h.db, r, map[string]interface{}{
+				"CurrentUserID":  currentUserID,
+				"HasCurrentUser": hasCurrentUser,
+				"IsAuthenticated": hasCurrentUser,
+				"Username":       user.UserName,
+			}))
+		case http.MethodPost:
+			h.CreatePost(w, r)
+		default:
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+		}
 }
 
 func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
@@ -118,13 +118,17 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Build nested comment tree up to depth 3 and count total comments
+	// Build nested comment tree up to depth 4 and count total comments
 	var buildTree func(c *models.Comment, currentDepth int) int
 	buildTree = func(c *models.Comment, currentDepth int) int {
-		// Allow up to 10 levels of nested comments
-		if currentDepth >= 10 {
+		// Set depth level for this comment (0 for top-level)
+		c.Depth = currentDepth - 1
+
+		// Stop recursing beyond allowed depth (max currentDepth = 5 => max Depth = 4)
+		if currentDepth >= 5 {
 			return 0
 		}
+
 		total := 0
 		replies, err := h.commentService.GetReplies(c.ID)
 		if err != nil {
@@ -136,7 +140,7 @@ func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request) {
 				r.LikeCount = likes
 				r.DislikeCount = dislikes
 			}
-			childCount := buildTree(r, currentDepth+1) // populate r.Replies and count descendants
+			childCount := buildTree(r, currentDepth+1) // populate r.Replies and set r.Depth
 			c.Replies = append(c.Replies, r)
 			total++             // count this reply
 			total += childCount // add count of nested replies
