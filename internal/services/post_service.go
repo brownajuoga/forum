@@ -89,3 +89,20 @@ func (s *PostService) UpdatePost(post *models.Post) error {
 
     return s.repo.UpdatePost(post)
 }
+
+func (s *PostService) DeletePost(postID, requestingUserID uuid.UUID) error {
+	if postID == uuid.Nil {
+		return errors.New("invalid post id")
+	}
+
+	post, err := s.repo.GetPostByID(postID)
+	if err != nil {
+		return errors.New("post not found")
+	}
+
+	if post.UserID != requestingUserID {
+		return errors.New("unauthorized: only the author can delete this post")
+	}
+
+	return s.repo.DeletePost(postID)
+}
