@@ -40,7 +40,7 @@ func TemplateExecuter(w http.ResponseWriter, r *http.Request, temp string, data 
 	tmp := template.New("").Funcs(funcMap)
 	tmp, err = tmp.ParseFiles(base, file)
 	if err != nil {
-		ErrorViewer(w, r, http.StatusInternalServerError, "Template error")
+		ErrorViewer(w, r, http.StatusInternalServerError, "Template error "+file)
 		return err
 	}
 
@@ -56,7 +56,8 @@ func ErrorViewer(w http.ResponseWriter, r *http.Request, code int, msg string) {
 	error_page := filepath.Join(root, "web", "templates", "error.html")
 	tmp, err := template.ParseFiles(error_page)
 	if err != nil {
-		ErrorViewer(w, r, http.StatusInternalServerError, "Error Page failed to load")
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError) 
+		return
 	}
 	type Data struct {
 		Code int
@@ -66,5 +67,8 @@ func ErrorViewer(w http.ResponseWriter, r *http.Request, code int, msg string) {
 		Code: code,
 		Msg:  msg,
 	}
-	tmp.ExecuteTemplate(w, "error.html", data)
+	if err := tmp.ExecuteTemplate(w, "error.html", data); err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
 }
