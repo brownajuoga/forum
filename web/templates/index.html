@@ -11,13 +11,11 @@
       <div class="post-body">
         <div class="post-meta">
           <span class="author"
-            >{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</span
-          >
+            >{{if .AuthorName}}{{.AuthorName}}{{else}}Unknown{{end}}</span>
           <span class="dot">&middot;</span>
           <span>{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
           <span class="dot">&middot;</span><span>&#9650; {{.LikeCount}}</span>
-          <span class="dot">&middot;</span
-          ><span>&#9660; {{.DislikeCount}}</span>
+          <span class="dot">&middot;</span><span>&#9660; {{.DislikeCount}}</span>
         </div>
 
         <h2 class="post-title">
@@ -29,17 +27,13 @@
         {{if .Categories}}
         <div class="tag-row">
           {{range .Categories}}
-          <a class="tag" href="/posts/category?category_id={{.ID}}"
-            >{{.Name}}</a
-          >
+          <a class="tag" href="/posts/category?category_id={{.ID}}">{{.Name}}</a>
           {{end}}
         </div>
         {{end}}
 
         <div class="post-footer">
-          <a class="post-action-link" href="/post?id={{.ID}}"
-            >View post &rarr;</a
-          >
+          <a class="post-action-link" href="/post?id={{.ID}}">View post &rarr;</a>
         </div>
       </div>
     </article>
@@ -48,21 +42,21 @@
 </div>
 
 {{else}}
-  <div class="empty-state">
-    <div class="empty-icon">&#128172;</div>
-    <h2>No posts yet</h2>
-    <p>Be the first to start a conversation.</p>
-    {{if .IsAuthenticated}}
-    <div class="actions" style="justify-content: center; margin-top: 16px">
-      <a class="button button-primary" href="/post/new"
-        >Create the first post</a
-      >
-    </div>
-    {{else}}
-    <div class="actions" style="justify-content: center; margin-top: 16px">
-      <a class="button button-primary" href="/login">Login to post</a>
-      <a class="button" href="/register">Register</a>
-    </div>
-    {{end}}
+<div class="empty-state">
+  <div class="empty-icon">&#128172;</div>
+  <h2>No posts yet</h2>
+  <p>Be the first to start a conversation.</p>
+  {{if .IsAuthenticated}}
+  <div class="actions" style="justify-content: center; margin-top: 16px">
+    <a class="button button-primary" href="/post/new">Create the first post</a>
   </div>
+  {{else}}
+  <div class="actions" style="justify-content: center; margin-top: 16px">
+    <a class="button button-primary" href="/login">Login to post</a>
+    <a class="button" href="/register">Register</a>
+  </div>
+  {{end}}
+</div>
+{{end}}
+</div>
 {{end}}
