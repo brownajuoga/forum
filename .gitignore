@@ -1,7 +1,6 @@
  HEAD
 *.sqlite
 .devdbrc
-*.sqlite
 
 # Ignore SQLite database files
 *.sqlite
