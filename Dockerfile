@@ -23,6 +23,7 @@ COPY --from=builder /app/web /app/web
 COPY --from=builder /app/data /app/data
 
 ENV DB_PATH=/app/data/forum.db
+ENV APP_ROOT=/app
 
 WORKDIR /app
 
