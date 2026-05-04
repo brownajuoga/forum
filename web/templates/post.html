@@ -9,8 +9,12 @@
         <span class="dot">&middot;</span>
         <span>{{.Post.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
       </div>
-      <div class="">
+      <div class="" style="width: 100px;">
         {{if and .IsAuthenticated (eq (printf "%v" .Post.UserID) (printf "%v" .CurrentUserID))}}
+         <a href="/post/edit?id={{.Post.ID}}"
+          style="color:#4d79ff; border:1px solid #4d79ff; background:none; cursor:pointer; border-radius:4px; padding:4px 12px;">
+          Edit Post
+        </a>
         <form action="/post/delete" method="POST" style="margin-top: 10px;"
           onsubmit="return confirm('Delete this post and all its comments?');">
           <input type="hidden" name="post_id" value="{{.Post.ID}}">

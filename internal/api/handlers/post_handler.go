@@ -321,7 +321,7 @@ func (h *PostHandler) EditPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	idStr := r.FormValue("post_id")
+	idStr := r.FormValue("id")
 	postID, err := uuid.FromString(idStr)
 	if err != nil {
 		http.Error(w, "Invalid post ID", http.StatusBadRequest)
@@ -345,7 +345,6 @@ func (h *PostHandler) EditPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.service.UpdatePost(post); err != nil {
-
 		// Re-render the edit form with the error message and preserve the user's input
 		existingPost, _ := h.service.GetPostByID(postID)
 		if existingPost != nil {
