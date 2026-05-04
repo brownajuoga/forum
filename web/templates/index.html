@@ -48,21 +48,19 @@
 </div>
 
 {{else}}
-  <div class="empty-state">
-    <div class="empty-icon">&#128172;</div>
-    <h2>No posts yet</h2>
-    <p>Be the first to start a conversation.</p>
-    {{if .IsAuthenticated}}
-    <div class="actions" style="justify-content: center; margin-top: 16px">
-      <a class="button button-primary" href="/post/new"
-        >Create the first post</a
-      >
-    </div>
-    {{else}}
-    <div class="actions" style="justify-content: center; margin-top: 16px">
-      <a class="button button-primary" href="/login">Login to post</a>
-      <a class="button" href="/register">Register</a>
-    </div>
-    {{end}}
+<div class="empty-state">
+  <div class="empty-icon">&#128172;</div>
+  <h2>No posts yet</h2>
+  <p>Be the first to start a conversation.</p>
+  {{if .IsAuthenticated}}
+  <div class="actions" style="justify-content: center; margin-top: 16px">
+    <a class="button button-primary" href="/post/new">Create the first post</a>
   </div>
+  {{else}}
+  <div class="actions" style="justify-content: center; margin-top: 16px">
+    <a class="button button-primary" href="/login">Login to post</a>
+    <a class="button" href="/register">Register</a>
+  </div>
+  {{end}}
+</div>
 {{end}}
