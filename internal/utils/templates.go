@@ -9,6 +9,10 @@ import (
 )
 
 func FindModuleRoot() (string, error) {
+	if root := os.Getenv("APP_ROOT"); root != "" {
+		return root, nil
+	}
+
 	dir, err := os.Getwd()
 	if err != nil {
 		return "", err
