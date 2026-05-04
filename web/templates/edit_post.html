@@ -1,0 +1,34 @@
+{{define "title"}}Create Post{{end}}
+{{define "content"}}
+
+<div class="page-head">
+  <h1>Edit Post</h1>
+  <p>Share something with the community</p>
+</div>
+
+<div class="panel form-panel">
+  <div class="panel-body">
+    {{if .Error}}
+    <div class="alert">{{.Error}}</div>
+    {{end}}
+
+    <form action="/post/edit?id={{.Post.ID}}" method="post">
+      <label>
+        Title
+        <input type="text" name="title" placeholder="What is this post about?" value="{{.Post.Title}}" required/>
+      </label>
+
+      <label>
+        Content
+        <textarea name="content" placeholder="Write the main content here..." required>{{.Post.Content}}</textarea>
+      </label>
+
+      <div class="actions">
+        <button type="submit" class="button-primary">Update Post</button>
+        <a class="button" href="/post?id={{.Post.ID}}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{end}}

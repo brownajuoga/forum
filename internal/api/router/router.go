@@ -56,6 +56,7 @@ func NewRoutes(db *sql.DB) http.Handler {
 	mux.Handle("/reaction/comment", requireAuth(http.HandlerFunc(reactionHandler.SetCommentReaction)))
 	mux.Handle("/posts/user", requireAuth(http.HandlerFunc(postHandler.ListPostsByUser)))
 	mux.Handle("/posts/liked", requireAuth(http.HandlerFunc(postHandler.ListLikedPosts)))
+	mux.Handle("/post/edit", requireAuth(http.HandlerFunc(postHandler.GetEditPostForm)))
 	mux.Handle("/post/delete", requireAuth(http.HandlerFunc(postHandler.DeletePost)))
 	mux.Handle("/comment/delete", requireAuth(http.HandlerFunc(commentHandler.DeleteCommentHandler)))
 
