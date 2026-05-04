@@ -9,16 +9,19 @@ import (
 )
 
 func FindModuleRoot() (string, error) {
+	if root := os.Getenv("APP_ROOT"); root != "" {
+		return root, nil
+	}
+
+	// fallback: walk up looking for go.mod (works during local development)
 	dir, err := os.Getwd()
 	if err != nil {
 		return "", err
 	}
-
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			return dir, nil
 		}
-
 		parent := filepath.Dir(dir)
 		if parent == dir {
 			return "", fmt.Errorf("module root not found")
