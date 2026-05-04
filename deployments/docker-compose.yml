@@ -5,6 +5,7 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ./internal/database:/app/internal/database
+      - ./data:/app/data
     environment:
-      - PORT=8080
+      - DB_PATH=/app/data/forum.db
+    restart: unless-stopped

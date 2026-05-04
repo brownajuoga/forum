@@ -1,6 +1,5 @@
 # Build stage
 FROM golang:1.25-alpine AS builder
-
 RUN apk add --no-cache gcc musl-dev sqlite-dev
 
 WORKDIR /app
@@ -18,18 +17,10 @@ LABEL name="forum" \
       project="Zone01 Go Curriculum" \
       language="Golang"
 
-RUN apk add --no-cache sqlite
-
-# copy the built binary, web assets and database files from the builder
 COPY --from=builder /app/forum /app/
 COPY --from=builder /app/web /app/web
-COPY --from=builder /app/internal/database /app/internal/database
-# include the prebuilt data (forum.db) so the site has content
 COPY --from=builder /app/data /app/data
-COPY --from=builder /app/go.mod /app/
-COPY --from=builder /app/go.sum /app/
 
-# explicitly point the app to the bundled sqlite file to avoid relying on filesystem discovery
 ENV DB_PATH=/app/data/forum.db
 
 WORKDIR /app
