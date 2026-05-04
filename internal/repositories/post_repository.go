@@ -231,6 +231,11 @@ func (r *postRepository) ListPostsByUser(userID uuid.UUID) ([]*models.Post, erro
 			return nil, err
 		}
 
+		post.LikeCount, post.DislikeCount, err = r.getReactionCounts(post.ID)
+		if err != nil {
+			return nil, err
+		}
+
 		posts = append(posts, post)
 	}
 
@@ -279,6 +284,11 @@ func (r *postRepository) ListPostsByCategory(categoryID uuid.UUID) ([]*models.Po
 			return nil, err
 		}
 
+		post.LikeCount, post.DislikeCount, err = r.getReactionCounts(post.ID)
+		if err != nil {
+			return nil, err
+		}
+
 		posts = append(posts, post)
 	}
 
@@ -323,6 +333,11 @@ func (r *postRepository) ListPostsLikedByUser(userID uuid.UUID) ([]*models.Post,
 			return nil, err
 		}
 		post.UserID, err = uuid.FromString(uid)
+		if err != nil {
+			return nil, err
+		}
+
+		post.LikeCount, post.DislikeCount, err = r.getReactionCounts(post.ID)
 		if err != nil {
 			return nil, err
 		}
